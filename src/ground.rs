@@ -14,7 +14,7 @@ fn colors(biome: Biome) -> [u32; 2] {
         Biome::Fields => [0x00241808, 0x00583C1C],
         Biome::Marsh => [0x000C1418, 0x00243430],
         Biome::Wires => [0x001C0C10, 0x00502428],
-        Biome::Ash => [0x00343034, 0x00787074],
+        Biome::Ash => [0x002C282C, 0x00585256],
         Biome::Frost => [0x00383F58, 0x00545C74],
         Biome::Bloom => [0x00100C18, 0x00302438],
     }

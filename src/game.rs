@@ -392,14 +392,18 @@ impl Game {
         } else if self.story.ending.is_some() {
             self.fade = (self.fade + dt / FADE_TIME).min(1.0);
             let finished = self.fade >= 1.0 && !self.story.is_talking();
-            if finished && input.was_pressed(KeyCode::KeyE) {
-                self.again();
+            if input.was_pressed(KeyCode::KeyE) {
+                if finished {
+                    self.again();
+                } else {
+                    self.story.hurry();
+                }
             }
         } else {
             // the key reads first and does things later
             let reading = self.story.held && self.story.is_talking();
             let mut input = input.clone();
-            if reading && input.pressed.remove(&KeyCode::KeyE) && !self.on_phone {
+            if reading && input.pressed.remove(&KeyCode::KeyE) {
                 self.story.hurry();
             }
             let input = &input;
@@ -1631,7 +1635,7 @@ impl Game {
         if let Some((line, length)) = self.story.line() {
             let left = (self.width / 2).saturating_sub(length * LETTER / 2);
             write(pixels, self.width, (left, y), &line, TEXT);
-            if self.story.is_waiting() && !self.on_phone {
+            if self.story.is_waiting() {
                 let left = self.width - LETTER * 5;
                 write(pixels, self.width, (left, y + LINE), "[E]", SOFT);
             }
@@ -1640,10 +1644,13 @@ impl Game {
 
     fn write_text(&self, pixels: &mut [u32]) {
         let bottom = self.height - LINE * 2;
-        self.write_line(pixels, bottom);
-        if self.story.is_talking() || self.story.ending.is_some() {
+        // a thought doesn't stop you, so it leaves room for what can be done
+        let reading = self.story.held && self.story.is_talking();
+        if reading || self.story.ending.is_some() {
+            self.write_line(pixels, bottom);
             return;
         }
+        self.write_line(pixels, bottom - LINE);
 
         let mut center = |y: usize, text: &str, color: u32| {
             write_centered(pixels, self.width, y, text, color);

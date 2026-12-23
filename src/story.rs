@@ -2,13 +2,13 @@ use crate::places::{MEMORIES, Memory};
 use std::collections::VecDeque;
 
 /// letters that appear per second
-const TYPING: f32 = 26.0;
+const TYPING: f32 = 42.0;
 /// how long a finished line stays, in seconds
-const STAY: f32 = 1.9;
+const STAY: f32 = 1.1;
 /// a complete line can't be skipped before this, in seconds
-const READ: f32 = 0.45;
+const READ: f32 = 0.35;
 /// more for each letter
-const STAY_LETTER: f32 = 0.035;
+const STAY_LETTER: f32 = 0.03;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Ending {
@@ -364,7 +364,7 @@ impl Story {
 
     /// the line is complete and waits
     pub fn is_waiting(&self) -> bool {
-        self.held
+        (self.held || self.ending.is_some())
             && self
                 .queue
                 .front()
@@ -428,6 +428,8 @@ impl Story {
             Some(honest) => self.say(question.reply(honest)),
             None => self.say(&["you don't say anything."]),
         }
+        // on the phone there is nothing else to do
+        self.held = question == Question::Call;
     }
 
     /// how many times you have told the truth

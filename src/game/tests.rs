@@ -538,6 +538,30 @@ fn a_car_can_go_around_the_fallen_tree_but_not_leave_it() {
 }
 
 #[test]
+fn the_call_and_the_endings_can_be_hurried() {
+    // seconds until the voice stops talking, with the key or without it
+    let talk = |ending: bool, hurry: bool| {
+        let mut bot = Bot::new(4);
+        if ending {
+            bot.game.finish(Ending::Keeper);
+        } else {
+            bot.game.on_phone = true;
+            bot.game.story.take(Memory::Voice);
+        }
+        let held: &[KeyCode] = if hurry { &[KeyCode::KeyE] } else { &[] };
+        let mut time = 0.0;
+        while bot.game.story.is_talking() {
+            bot.game.update(&keys(held), DT);
+            time += DT;
+        }
+        time
+    };
+    for ending in [false, true] {
+        assert!(talk(ending, true) < talk(ending, false) * 0.5);
+    }
+}
+
+#[test]
 fn nobody_leaves_in_the_middle_of_a_call() {
     let mut bot = Bot::new(4);
     bot.free_road();

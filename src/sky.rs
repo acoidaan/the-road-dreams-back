@@ -53,7 +53,9 @@ pub fn color(ray: Vec3, mood: &Mood, time: f32, pulse: f32) -> Vec3 {
     let cloud = noise(x * 1.1 + drift + twist, z * 1.1, 32) * 0.65
         + noise(x * 2.7 + drift * 2.0, z * 2.7 - twist, 33) * 0.35;
     let cover = smooth((cloud - 0.45) * 3.2) * smooth(ray.y * 5.0) * 0.8;
-    color.lerp(mood.top.lerp(mood.fog, 0.25) * 0.8, cover)
+    let color = color.lerp(mood.top.lerp(mood.fog, 0.25) * 0.8, cover);
+    // everything sinks in the fog before it touches the ground, also the moon
+    mood.fog.lerp(color, smooth(ray.y * 9.0))
 }
 
 /// inside the moon, edge goes from 0 in the middle to 1

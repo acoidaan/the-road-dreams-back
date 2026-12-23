@@ -199,12 +199,8 @@ pub fn resolve(
                 let above = (point.y - view.eye.y).max(0.0);
                 let thick = distance / FOG * (-above / FOG_HEIGHT).exp();
                 let fog = 1.0 - (-thick * thick).exp();
-                // looking up through the fog there is sky behind it
-                let behind = if above > 4.0 {
-                    sky::color(ray, mood, time, pulse)
-                } else {
-                    mood.fog
-                };
+                // behind the fog there is sky, a limit here would cut the moon with a line
+                let behind = sky::color(ray, mood, time, pulse);
                 lit.lerp(behind, fog)
             };
 

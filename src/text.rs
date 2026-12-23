@@ -163,14 +163,15 @@ pub fn write(pixels: &mut [u32], width: usize, at: (usize, usize), text: &str, c
     };
 
     // first all the shadows and then all the letters, or a shadow would cover its neighbour
-    for (shift, color) in [(1, 0x0004_0308), (0, color)] {
+    let around = (0..9).map(|i| (i % 3 - 1, i / 3 - 1, 0x0004_0308));
+    for (right, down, color) in around.chain([(0, 0, color)]) {
         for (i, letter) in text.chars().enumerate() {
             for (row, bits) in glyph(letter).iter().enumerate() {
                 for column in 0..5 {
                     if bits & (0b10000 >> column) != 0 {
                         paint(
-                            at.0 + i * LETTER + column + shift,
-                            at.1 + row + shift,
+                            (at.0 + i * LETTER + column).wrapping_add_signed(right),
+                            (at.1 + row).wrapping_add_signed(down),
                             color,
                         );
                     }
