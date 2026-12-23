@@ -1,0 +1,83 @@
+# The Road Dreams Back
+
+![Driving at night under a red sky, the moon has an eye and it is open](docs/screenshot.png)
+
+You wake up at night in a place you don't know. There is a car, and a road that never ends. At first, everything looks almost normal.
+
+Then there is a tree that shouldn't have that shape. Someone standing still by the roadside, gone by the time you get there. An empty gas station you swear you have already passed, except something about it has changed.
+
+The further you go, the less it all adds up.
+
+## The idea
+
+- **An endless road**, generated as you drive.
+- **Places along the way** where you leave the car and explore on foot.
+- **Broken cars** with pieces that you can take and put in yours, like a radar.
+- **Seven lands**, each with its own colours, sights and way of keeping you tense.
+- **Landscape and music born from the same seed**, each shaping the other.
+- **A story in ten chapters**, with someone who asks you questions from the back seat.
+- **A hidden strangeness** that grows with distance and slowly warps shapes, colours, the road and the sound.
+- **Low-resolution visuals**, with few colours, dense fog and silhouettes that are far too big.
+
+No traffic, no mission list. The story is told by the places you find, and it can end in twelve ways. Each ending changes the next dream: the car you wake up next to, what hangs from its mirror, and who is waiting for you.
+
+| | |
+|---|---|
+| ![A gas station with nobody inside, under a sky with an eye](docs/gas-station.png) | ![A man with a hat waits at a table with candles](docs/matches.png) |
+| ![Giant hands come out of the red ground, and a woman as tall as a tower holds a street lamp](docs/giants.png) | ![An old motel next to the water](docs/motel.png) |
+| ![The same gas station, but now it is under the snow](docs/snow.png) | ![Flowers open at night next to the road, and the moon looks at them](docs/flowers.png) |
+
+## Progress
+
+The whole trip can be played from the beginning to any of its endings, in around fifteen minutes. It is written in Rust, without a game engine: every pixel and every sound comes out of the code, there are no image or audio files.
+
+- [x] Initial skeleton
+- [x] Driving and walking
+- [x] Procedural world
+- [x] Props and decoration
+- [x] Atmosphere and strangeness
+- [x] Places to explore
+- [x] Procedural music
+- [x] Story and endings
+- [ ] Polish and testing with players *(in progress)*
+
+How it is made inside: [docs/how-it-works.md](docs/how-it-works.md).
+
+## Running it
+
+With [Rust](https://www.rust-lang.org) installed:
+
+```sh
+cargo run --release
+```
+
+Every trip is different. The game prints its number when it starts, and `cargo run --release -- 1234` repeats the trip 1234.
+
+The endings you have reached are kept in `~/.local/share/the-road-dreams-back/dreams.txt`, or in `%APPDATA%\the-road-dreams-back\dreams.txt` on Windows. Delete that file to dream for the first time again.
+
+| System | What it needs before |
+|---|---|
+| Ubuntu, Debian | `sudo apt install build-essential pkg-config libasound2-dev` |
+| Arch | `sudo pacman -S base-devel alsa-lib` |
+| Windows | the C++ build tools of Visual Studio, the Rust installer offers them |
+
+It is played and tested on Linux. For Windows it compiles, but nobody has played it there yet.
+
+| | On foot | In the car |
+|---|---|---|
+| Mouse | look around | look around |
+| `W` `A` `S` `D` | walk | accelerate, brake (then reverse) and steer |
+| Left `Shift` | run | |
+| `Space` | jump | |
+| `E` | use what you are looking at, or get in the car | get out, when almost stopped |
+| `E`, held | push something heavy out of the road | |
+| `E`, looking at the radio | | change the station, or play the tape once you have it |
+| `Tab`, held | what you have found, and hints for the rest | same |
+| `1` `2` | answer a question | same |
+| `F1` | testing menu: go anywhere, make anything happen | same |
+| `F11` | full screen | full screen |
+| `Esc` | release the mouse, click to capture it again | same |
+
+## Inspirations
+
+Eternal Angler, After the Tone, Mik, Thalassomania and Buckshot Roulette.

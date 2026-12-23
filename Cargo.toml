@@ -1,0 +1,18 @@
+[package]
+name = "the-road-dreams-back"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+softbuffer = "0.4.8"
+winit = "0.30.13"
+cpal = "0.18.2"
+
+# only examples/referencia uses these
+[dev-dependencies]
+pollster = "1.0.3"
+wgpu = "31.0.1"
+
+# the cpu draws every pixel, without this a debug build is too slow to play
+[profile.dev]
+opt-level = 2
