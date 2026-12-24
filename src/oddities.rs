@@ -134,6 +134,12 @@ pub fn laundry() -> Model {
     m
 }
 
+pub fn cradle() -> Model {
+    let mut m = Model::default();
+    m.block(vec3(0.0, 0.45, 0.0), vec3(0.7, 0.12, 1.2), CLOTH | PAPER);
+    m
+}
+
 /// a bath with water, in the middle of nowhere
 pub fn bath() -> Model {
     let mut m = Model::default();

@@ -211,6 +211,8 @@ pub enum Kind {
     Flower,
     /// a car that didn't get further, it still has something you can use
     Broken,
+    /// a cradle that someone is still rocking
+    Cradle,
 }
 
 /// where the broken cars are, they are always the same
@@ -219,7 +221,7 @@ const BROKEN: [i32; 2] = [21, 45];
 const PIERS: [i32; 4] = [22, 23, 25, 26];
 
 impl Kind {
-    pub const ALL: [Kind; 56] = {
+    pub const ALL: [Kind; 57] = {
         use Kind::*;
         [
             Billboard,
@@ -278,6 +280,7 @@ impl Kind {
             Overgrown,
             Flower,
             Broken,
+            Cradle,
         ]
     };
 }
@@ -295,7 +298,7 @@ fn kinds(land: Biome) -> &'static [Kind] {
     match land {
         Biome::Woods => &[
             Billboard, Lamp, Mailboxes, Pylon, Chairs, Television, Stairs, Door, Circle, Swings,
-            Phones, Eyes, Signs, Shoes, Clocks, Hitchers, Window, Bus, Well,
+            Phones, Eyes, Signs, Shoes, Clocks, Hitchers, Window, Bus, Well, Cradle,
         ],
         Biome::Fields => &[
             Billboard, Windmill, Pylon, Television, Fridge, Chairs, Door, Stairs, Giant, Piano,
@@ -1055,6 +1058,12 @@ impl Sight {
                         "the counter says 0412.",
                     ],
                 ));
+            }
+                        Kind::Cradle => {
+                away = 6.0;
+                model.add(&oddities::cradle(), Vec3::default(), &turn);
+                walls.extend(row(turn.forward * -0.5, turn.forward * 0.5, 0.6));
+                light = Some((vec3(0.0, 1.8, 0.0), vec3(0.6, 0.5, 0.35), 7.0));
             }
             Kind::Bath => {
                 away = 7.0;
