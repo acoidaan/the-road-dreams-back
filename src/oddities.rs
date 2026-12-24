@@ -134,6 +134,7 @@ pub fn laundry() -> Model {
     m
 }
 
+/// a cradle that someone is still rocking
 pub fn cradle() -> Model {
     let mut m = Model::default();
     m.block(vec3(0.0, 0.45, 0.0), vec3(0.7, 0.12, 1.2), CLOTH | PAPER);
