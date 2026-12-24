@@ -8,7 +8,7 @@ use crate::furniture;
 const CAN_AT: Vec3 = vec3(0.3, -0.36, 0.5);
 
 /// the part of the phone that is next to your ear
-fn handset() -> Model {
+pub(super) fn handset() -> Model {
     let mut phone = Model::default();
     let black = PAINT | 0x00201C26;
     let bar = [

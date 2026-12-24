@@ -53,6 +53,7 @@ use crate::weather;
 use alone::{NO_ROAD, Rest, Thief};
 use debug::Menu;
 use night::Night;
+use pocket::Pocket;
 use scenes::*;
 use std::f32::consts::{PI, TAU};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -185,7 +186,7 @@ pub struct Game {
     /// pieces of other cars, true if they are already in yours
     parts: Vec<(Part, bool)>,
     /// the list of what you have is open
-    pocket: bool,
+    pocket: Option<Pocket>,
     /// you have opened it once, nobody has to say how
     pocket_known: bool,
     /// how many memories you have, and for how long
@@ -238,6 +239,8 @@ pub struct Game {
     pub settings: Settings,
     /// the line of the settings where you are, nothing if they are closed
     pause: Option<usize>,
+    /// the controls are open in the settings
+    keys: bool,
     /// the player wants to close the game
     leaving: bool,
     /// the menu, only before the first dream
@@ -332,7 +335,7 @@ impl Game {
             channels: Vec::new(),
             behind: None,
             parts: Vec::new(),
-            pocket: false,
+            pocket: None,
             pocket_known: false,
             reminded: (0, 0.0),
             news: 0,
@@ -362,6 +365,7 @@ impl Game {
             menu: Menu::default(),
             settings: Settings::default(),
             pause: None,
+            keys: false,
             leaving: false,
             stop: None,
             forgotten: false,
@@ -460,17 +464,16 @@ impl Game {
         if self.use_stop(input, dt) {
             return;
         }
-        if self.use_pause(input) {
+        if self.use_pocket(input, dt) || self.use_pause(input) {
             // the sound goes on, or you couldn't choose how loud it is
             self.update_sound();
             return;
         }
         let mut input = self.use_menu(input);
-        input.mouse_x *= self.settings.mouse_speed();
-        input.mouse_y *= self.settings.mouse_speed();
+        let (across, high) = self.settings.mouse_speed();
+        input.mouse_x *= across;
+        input.mouse_y *= high;
         let input = &input;
-        self.pocket = input.is_key_down(KeyCode::Tab);
-        self.pocket_known |= self.pocket;
         let found = self.story.found.len();
         if self.reminded.0 != found {
             self.reminded = (found, 0.0);
@@ -1330,7 +1333,10 @@ impl Game {
         } else {
             1.0 - self.fade * 0.6
         };
-        sound.volume.set(volume * self.settings.loudness());
+        let [all, music, effects] = self.settings.loudness();
+        sound.volume.set(volume * all);
+        sound.music.set(music);
+        sound.effects.set(effects);
     }
 
     /// everything that can be seen, close is what comes from outside. Whoever is free takes the
@@ -1476,6 +1482,14 @@ impl Game {
     }
 
     fn draw(&mut self, pixels: &mut [u32]) {
+        self.paint(pixels);
+        self.settings.brighten(pixels);
+    }
+
+    fn paint(&mut self, pixels: &mut [u32]) {
+        if self.draw_pocket(pixels) {
+            return;
+        }
         let black = self.title > 0.0 || self.fade >= 1.0;
         if black {
             pixels.fill(0);
@@ -1570,12 +1584,12 @@ impl Game {
             return;
         }
         self.close_eyes(pixels);
-        if self.draw_pause(pixels) {
+        self.open_pocket(pixels);
+        if self.draw_pocket(pixels) || self.draw_pause(pixels) {
             return;
         }
         self.write_chapter(pixels);
         self.write_text(pixels);
-        self.draw_pocket(pixels);
         self.draw_menu(pixels);
     }
 

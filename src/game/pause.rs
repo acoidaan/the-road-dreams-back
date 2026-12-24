@@ -1,5 +1,5 @@
 use super::*;
-use crate::settings::MOST;
+use crate::settings::Setting;
 use crate::window::Next;
 
 // escape stops the dream, to change the volume, to see the keys or to leave
@@ -10,17 +10,17 @@ const KEYS: [(&str, &str); 9] = [
     ("SHIFT", "RUN"),
     ("SPACE", "JUMP"),
     ("E", "USE, GET IN, GET OUT"),
-    ("TAB", "HOLD IT TO SEE WHAT YOU HAVE"),
+    ("TAB", "SEE WHAT YOU HAVE"),
     ("1 2", "ANSWER"),
     ("F11", "FULL SCREEN"),
     ("ESC", "GO BACK"),
 ];
-/// each one in its own words
-pub(super) const LANGUAGES: [&str; 2] = ["ENGLISH", "ESPAÑOL"];
 /// where the second column starts, in pixels
-const COLUMN: usize = 20 + LETTER * 13;
-/// the volume, the mouse, the language, the speed test and the way out
-const LINES: usize = 5;
+const COLUMN: usize = 20 + LETTER * 19;
+/// after the settings: the controls, the speed test and the way out
+const CONTROLS: usize = Setting::ALL.len();
+const TEST: usize = CONTROLS + 1;
+const LEAVE: usize = CONTROLS + 2;
 
 impl Game {
     pub(super) fn is_paused(&self) -> bool {
@@ -44,6 +44,11 @@ impl Game {
         if input.away && !self.is_paused() {
             self.pause = Some(0);
         }
+        let enter = input.was_pressed(KeyCode::Enter) || input.was_pressed(KeyCode::KeyE);
+        if self.keys {
+            self.keys = !enter && !input.was_pressed(KeyCode::Escape);
+            return true;
+        }
         if input.was_pressed(KeyCode::Escape) {
             self.pause = if self.is_paused() { None } else { Some(0) };
             self.sound.play(Event::Click);
@@ -54,40 +59,28 @@ impl Game {
         let pressed = |one, other| input.was_pressed(one) || input.was_pressed(other);
         let down = pressed(KeyCode::ArrowDown, KeyCode::KeyS) as usize;
         let up = pressed(KeyCode::ArrowUp, KeyCode::KeyW) as usize;
-        *line = (*line + down + LINES - up) % LINES;
-        if *line == LINES - 1 {
-            self.leaving = pressed(KeyCode::Enter, KeyCode::KeyE);
-            return true;
+        *line = (*line + down + LEAVE + 1 - up) % (LEAVE + 1);
+        match *line {
+            CONTROLS => self.keys = enter,
+            TEST => self.test = enter,
+            LEAVE => self.leaving = enter,
+            line => self.change_setting(Setting::ALL[line], input),
         }
-        let line = *line;
-        if line == LINES - 2 {
-            self.test = pressed(KeyCode::Enter, KeyCode::KeyE);
-            return true;
-        }
-        self.change_setting(line, input);
         true
     }
 
-    /// the volume, the mouse or the language, with the keys that go to the sides
-    pub(super) fn change_setting(&mut self, line: usize, input: &Input) {
+    /// one of the settings, with the keys that go to the sides
+    pub(super) fn change_setting(&mut self, setting: Setting, input: &Input) {
         let pressed = |one, other| input.was_pressed(one) || input.was_pressed(other);
-        let less = pressed(KeyCode::ArrowLeft, KeyCode::KeyA) as u32;
-        let more = pressed(KeyCode::ArrowRight, KeyCode::KeyD) as u32;
-        if line == 2 {
-            if less + more > 0 {
-                self.settings.spanish = !self.settings.spanish;
-                spanish::choose(self.settings.spanish);
-                self.sound.play(Event::Click);
-            }
+        let less = pressed(KeyCode::ArrowLeft, KeyCode::KeyA);
+        let more = pressed(KeyCode::ArrowRight, KeyCode::KeyD);
+        if less == more {
             return;
         }
-        let (value, least) = match line {
-            0 => (&mut self.settings.volume, 0),
-            _ => (&mut self.settings.mouse, 1),
-        };
-        let new = (*value + more).saturating_sub(less).clamp(least, MOST);
-        if new != *value {
-            *value = new;
+        let before = self.settings;
+        self.settings.change(setting, more);
+        if self.settings != before {
+            spanish::choose(self.settings.spanish);
             self.sound.play(Event::Click);
         }
     }
@@ -108,27 +101,28 @@ impl Game {
             return false;
         };
         pocket::darken(pixels, self.width, 0..self.width, self.height);
-        let mut row = 1;
-        let mut line = |name: &str, what: &str, color: u32| {
-            write(pixels, self.width, (20, row * LINE), name, color);
-            write(pixels, self.width, (COLUMN, row * LINE), what, color);
-            row += 1;
-        };
-        line("SETTINGS", "", TITLE);
-        let values = [
-            ("VOLUME", self.settings.volume.to_string()),
-            ("MOUSE SPEED", self.settings.mouse.to_string()),
-            ("LANGUAGE", LANGUAGES[self.settings.spanish as usize].into()),
-        ];
-        for (i, (name, value)) in values.into_iter().enumerate() {
-            let color = if i == chosen { TEXT } else { SOFT };
-            line(name, &format!("< {value} >"), color);
+        if self.keys {
+            self.write_keys(pixels, 3);
+            return true;
         }
-        let color = |own: usize| if chosen == own { TEXT } else { SOFT };
-        line("SPEED TEST", "[E]  LESS THAN A MINUTE", color(LINES - 2));
-        line("LEAVE", "[E]  WHAT YOU REMEMBER IS KEPT", color(LINES - 1));
-        self.write_keys(pixels, 8);
-        write(pixels, self.width, (8, (2 + chosen) * LINE), ">", TEXT);
+        write(pixels, self.width, (20, LINE), "SETTINGS", TITLE);
+        let mut line = |own: usize, name: &str, what: &str| {
+            let color = if own == chosen { TEXT } else { SOFT };
+            // the ones that open something are apart
+            let y = (2 + own + (own >= CONTROLS) as usize) * LINE;
+            write(pixels, self.width, (20, y), name, color);
+            write(pixels, self.width, (COLUMN, y), what, color);
+            if own == chosen {
+                write(pixels, self.width, (8, y), ">", TEXT);
+            }
+        };
+        for (i, setting) in Setting::ALL.into_iter().enumerate() {
+            let value = self.settings.value(setting);
+            line(i, setting.name(), &format!("< {value} >"));
+        }
+        line(CONTROLS, "CONTROLS", "[E]");
+        line(TEST, "SPEED TEST", "[E]  LESS THAN A MINUTE");
+        line(LEAVE, "LEAVE", "[E]  WHAT YOU REMEMBER IS KEPT");
         true
     }
 }

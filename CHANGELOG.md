@@ -1,5 +1,23 @@
 # Changes
 
+## Next
+
+### New
+
+- What you have is a place where you can go from one thing to another, turn each one with the mouse and read it whole. What is missing only shows its shape and a hint. `Tab` opens it and closes it, and the dream waits.
+- The music and the rest of the sounds have their own volume.
+- Brightness, inverted mouse and full screen in the settings.
+
+### Better
+
+- The game remembers if it was in full screen.
+- The menu and the settings don't draw more than 60 pictures a second.
+- The controls have their own page.
+
+### Fixed
+
+- The name of the shop didn't fit in the receipt in Spanish.
+
 ## 0.1.5
 
 ### New

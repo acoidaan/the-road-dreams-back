@@ -2,6 +2,7 @@ use crate::crew;
 use crate::icon::{ICON, icon};
 use crate::input::Input;
 use softbuffer::{Context, Surface};
+use std::cell::Cell;
 use std::num::NonZeroU32;
 use std::rc::Rc;
 use std::sync::Mutex;
@@ -10,7 +11,7 @@ use winit::application::ApplicationHandler;
 use winit::dpi::PhysicalSize;
 use winit::event::{DeviceEvent, DeviceId, ElementState, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
-use winit::keyboard::{KeyCode, PhysicalKey};
+use winit::keyboard::PhysicalKey;
 use winit::window::{CursorGrabMode, Fullscreen, Icon, Window, WindowId};
 
 /// how many times a second the screen changes, if nobody knows
@@ -52,18 +53,23 @@ struct App<F> {
     captured: bool,
     /// the game wants the mouse, it doesn't while it is paused
     playing: bool,
+    /// the game wants the whole screen, and if it already has it
+    full: Rc<Cell<bool>>,
+    is_full: bool,
     last_frame: Instant,
     next_frame: Instant,
     pace: Pace,
     screen: Option<Surface<Rc<Window>, Rc<Window>>>,
 }
 
-/// open the window and call frame once per frame until it is closed or the game wants to leave
+/// open the window and call frame once per frame until it is closed or the game wants to leave.
+/// full says if it fills the whole screen, frame can change it
 pub fn run(
     title: &'static str,
     width: usize,
     height: usize,
     pixels: Vec<u32>,
+    full: Rc<Cell<bool>>,
     frame: impl FnMut(&mut [u32], &Input, f32) -> Next,
 ) {
     let mut app = App {
@@ -75,6 +81,8 @@ pub fn run(
         input: Input::default(),
         captured: false,
         playing: true,
+        is_full: full.get(),
+        full,
         last_frame: Instant::now(),
         next_frame: Instant::now(),
         pace: Pace::new(HERTZ),
@@ -159,13 +167,12 @@ impl<F: FnMut(&mut [u32], &Input, f32) -> Next> App<F> {
     }
 
     /// fill the whole screen, or go back to the window
-    fn toggle_fullscreen(&self) {
-        let Some(screen) = &self.screen else { return };
-        let window = screen.window();
-        window.set_fullscreen(match window.fullscreen() {
-            Some(_) => None,
-            None => Some(Fullscreen::Borderless(None)),
-        });
+    fn fill_screen(&mut self) {
+        let wanted = self.full.get();
+        if let Some(screen) = self.screen.as_ref().filter(|_| wanted != self.is_full) {
+            self.is_full = wanted;
+            screen.window().set_fullscreen(fullscreen(wanted));
+        }
     }
 
     fn draw(&mut self, event_loop: &ActiveEventLoop) {
@@ -178,6 +185,7 @@ impl<F: FnMut(&mut [u32], &Input, f32) -> Next> App<F> {
         if next == Next::Leave {
             return event_loop.exit();
         }
+        self.fill_screen();
         let playing = next != Next::Wait;
         self.input.took.draw = self.last_frame.elapsed().as_secs_f32();
         self.input.mouse_x = 0.0;
@@ -211,10 +219,11 @@ impl<F: FnMut(&mut [u32], &Input, f32) -> Next> App<F> {
         let took = &mut self.input.took;
         (took.show, took.window) = (work - took.draw, (size.width, size.height));
         self.pace.learn(work);
-        let wait = if next == Next::Race {
-            Duration::ZERO
-        } else {
-            self.pace.frame()
+        let wait = match next {
+            Next::Race => Duration::ZERO,
+            // nothing moves fast in a menu
+            Next::Wait => self.pace.frame().max(Duration::from_secs_f32(1.0 / HERTZ)),
+            _ => self.pace.frame(),
         };
         self.next_frame = self.last_frame + wait;
     }
@@ -236,6 +245,7 @@ impl<F: FnMut(&mut [u32], &Input, f32) -> Next> ApplicationHandler for App<F> {
         let scale = screen.map_or(SCALE, |size| fit((w, h), (size.width, size.height)));
         let attributes = Window::default_attributes()
             .with_title(self.title)
+            .with_fullscreen(fullscreen(self.is_full))
             .with_window_icon(Icon::from_rgba(icon(), ICON as u32, ICON as u32).ok())
             .with_min_inner_size(PhysicalSize::new(w, h))
             .with_inner_size(PhysicalSize::new(w * scale, h * scale));
@@ -268,9 +278,6 @@ impl<F: FnMut(&mut [u32], &Input, f32) -> Next> ApplicationHandler for App<F> {
                         }
                     } else {
                         self.input.keys.remove(&key);
-                    }
-                    if key == KeyCode::F11 && event.state.is_pressed() && !event.repeat {
-                        self.toggle_fullscreen();
                     }
                 }
             }
@@ -305,6 +312,10 @@ impl<F: FnMut(&mut [u32], &Input, f32) -> Next> ApplicationHandler for App<F> {
         }
         event_loop.set_control_flow(ControlFlow::WaitUntil(self.next_frame - early));
     }
+}
+
+fn fullscreen(on: bool) -> Option<Fullscreen> {
+    on.then_some(Fullscreen::Borderless(None))
 }
 
 /// how big the pixels are when the window opens. A whole number, so all of them are the same

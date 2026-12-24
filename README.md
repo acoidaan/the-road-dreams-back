@@ -76,11 +76,11 @@ It is played and tested on Linux. The version for Windows has only been opened w
 | `E` | use what you are looking at, or get in the car | get out, when almost stopped |
 | `E`, held | push something heavy out of the road | |
 | `E`, looking at the radio | | change the station, or play the tape once you have it |
-| `Tab`, held | what you have found, and hints for the rest | same |
+| `Tab` | what you have found, to look at it and read it, and hints for the rest | same |
 | `1` `2` | answer a question | same |
 | `F1` | testing menu: go anywhere, make anything happen | same |
-| `F11` | full screen | full screen |
-| `Esc` | settings: volume, mouse speed, language, a speed test, the controls and leaving, the game waits | same |
+| `F11` | full screen, the next time it starts the same way | same |
+| `Esc` | settings: volume of the music and of the rest, brightness, mouse, full screen, language, a speed test, the controls and leaving, the game waits | same |
 
 ## Inspirations
 

@@ -1,11 +1,15 @@
 use super::*;
 use crate::car;
 use crate::oddities;
+use crate::settings::{LANGUAGES, Setting};
 use crate::spanish::said;
 use std::f32::consts::FRAC_PI_2;
 
 // the menu is the stop where every dream starts. Each thing that can be chosen is a thing of the
 // stop, and it changes with how the last dream ended and with what you remember
+
+/// the paper of the options has all of them except the language, that has its own, and the keys
+const KEYS_LINE: usize = Setting::ALL.len() - 1;
 
 const INK: u32 = 0x00201C28;
 const RED: u32 = 0x00A02018;
@@ -155,7 +159,7 @@ impl Game {
             stop.line = match stop.page {
                 Page::Language => self.settings.spanish as usize,
                 // back from the keys
-                Page::Options if page == Page::Keys => 2,
+                Page::Options if page == Page::Keys => KEYS_LINE,
                 _ => 0,
             };
         }
@@ -219,9 +223,9 @@ impl Game {
                 }
             }
             Page::Options => {
-                stop.line = turn(stop.line, 3);
-                if stop.line < 2 {
-                    self.change_setting(stop.line, input);
+                stop.line = turn(stop.line, KEYS_LINE + 1);
+                if stop.line < KEYS_LINE {
+                    self.change_setting(Setting::ALL[stop.line], input);
                 } else if enter {
                     stop.page = Page::Keys;
                 }
@@ -317,9 +321,11 @@ impl Game {
         };
         let focal = self.screens[0].focal;
         let mut write = |page: Page, lines: &[(String, u32)], size: (f32, f32), color: u32| {
+            // the options are many, their letters are half as big
+            let dot = if page == Page::Options { 1.0 } else { 2.0 };
             let (at, turn, d) = paper_of(place, page);
             things.add(
-                &paper(lines, size, 2.0 * (d - 0.008) / focal, color),
+                &paper(lines, size, dot * (d - 0.008) / focal, color),
                 at,
                 &turn,
             );
@@ -352,22 +358,19 @@ impl Game {
             // the keys are written over it
             write(Page::Options, &[], (0.52, 0.7), PAPER);
         } else if near(Page::Options) {
-            let value = |name: &str, value: u32| format!("{} {value}", said(name));
-            let lines = [
-                plain("LINE 23", FADED),
-                plain("", INK),
-                pick(0, value("VOLUME", self.settings.volume), INK),
-                pick(1, value("MOUSE SPEED", self.settings.mouse), INK),
-                pick(2, said("CONTROLS").to_string(), INK),
-                plain("", INK),
-                plain("4:12", FADED),
-            ];
+            let mut lines = vec![plain("LINE 23", FADED), plain("", INK)];
+            for (i, &one) in Setting::ALL[..KEYS_LINE].iter().enumerate() {
+                let line = format!("{}  {}", said(one.name()), self.settings.value(one));
+                lines.push(pick(i, line, INK));
+            }
+            lines.push(pick(KEYS_LINE, said("CONTROLS").to_string(), INK));
+            lines.extend([plain("", INK), plain("4:12", FADED)]);
             write(Page::Options, &lines, (0.52, 0.7), PAPER);
         }
         if near(Page::Language) {
             let lines = [
-                pick(0, pause::LANGUAGES[0].to_string(), INK),
-                pick(1, pause::LANGUAGES[1].to_string(), INK),
+                pick(0, LANGUAGES[0].to_string(), INK),
+                pick(1, LANGUAGES[1].to_string(), INK),
             ];
             write(Page::Language, &lines, (0.72, 0.5), PAPER);
         }
@@ -668,9 +671,10 @@ fn paper(lines: &[(String, u32)], size: (f32, f32), dot: f32, color: u32) -> Mod
         color,
     );
     for (i, (text, ink)) in lines.iter().enumerate() {
-        let left = (text.chars().count() as f32 * LETTER as f32 - 1.0) * dot / 2.0;
+        // whole squares from the middle, half of one would fall between two pixels
+        let left = (text.chars().count() * LETTER / 2) as f32 * dot;
         let row = (lines.len() as f32 - 1.0) / 2.0 - i as f32;
-        let y = (row * 12.0 - 3.5) * dot;
+        let y = (row * 12.0 - 4.0) * dot;
         m.letters(
             text,
             vec3(left, y, 0.008),

@@ -44,7 +44,7 @@ impl Part {
             Part::Screwdriver => &[
                 "a screwdriver. the handle is warm.",
                 "it could take something out of another car.",
-                "hold tab to see what is in your pockets.",
+                "press tab to see what is in your pockets.",
             ],
             Part::Radar => &[
                 "four screws. somebody had already loosened three.",

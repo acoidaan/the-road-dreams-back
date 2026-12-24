@@ -1559,12 +1559,7 @@ impl Sight {
                     piece.add(&crate::car::radar(&dots), Vec3::default(), &sized);
                     (vec3(-side * 0.3, 1.5, -0.25), "take the radar")
                 } else {
-                    for x in [-0.4, 0.4] {
-                        let lamp = lean.apply(vec3(x, 0.0, 0.03));
-                        piece.ball(lamp, vec3(0.1, 0.1, 0.06), 9, PAINT | 0x00747080);
-                        let glass = lean.apply(vec3(x, 0.0, 0.07));
-                        piece.ball(glass, vec3(0.08, 0.08, 0.04), 9, GLOW | 0x00E0B050);
-                    }
+                    piece.add(&furniture::fog_lamps(0.8), Vec3::default(), &lean);
                     (vec3(0.0, 0.5, 2.0), "take the fog lamps")
                 };
                 things.push(Thing {

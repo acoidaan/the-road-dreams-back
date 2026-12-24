@@ -36,6 +36,10 @@ fn in_spanish(text: &str) -> Option<&'static str> {
         "VOLUME" => "VOLUMEN",
         "MOUSE" => "RATÓN",
         "MOUSE SPEED" => "SENSIBILIDAD",
+        "MUSIC" => "MÚSICA",
+        "EFFECTS" => "EFECTOS",
+        "BRIGHTNESS" => "BRILLO",
+        "INVERT MOUSE" => "INVERTIR RATÓN",
         "CONTROLS" => "CONTROLES",
         "SPEED TEST" => "RENDIMIENTO",
         "[E]  LESS THAN A MINUTE" => "[E]  MENOS DE UN MINUTO",
@@ -68,7 +72,7 @@ fn in_spanish(text: &str) -> Option<&'static str> {
         "SPACE" => "ESPACIO",
         "JUMP" => "SALTAR",
         "USE, GET IN, GET OUT" => "USAR, SUBIR, BAJAR",
-        "HOLD IT TO SEE WHAT YOU HAVE" => "MANTENLO PARA VER LO QUE TIENES",
+        "SEE WHAT YOU HAVE" => "VER LO QUE TIENES",
         "ANSWER" => "RESPONDER",
         "FULL SCREEN" => "PANTALLA COMPLETA",
         "GO BACK" => "VOLVER",
@@ -108,6 +112,10 @@ fn in_spanish(text: &str) -> Option<&'static str> {
         "TAPE  B" => "CINTA B",
         // what you have
         "WHAT YOU HAVE" => "LO QUE TIENES",
+        "CHOOSE" => "ELEGIR",
+        "TURN IT" => "GIRARLO",
+        "READ ON" => "SEGUIR",
+        "CLOSE" => "CERRAR",
         "WHAT YOU REMEMBER" => "LO QUE RECUERDAS",
         "WHAT YOU HAVE SAID" => "LO QUE HAS DICHO",
         "THE TAPE" => "LA CINTA",
@@ -625,8 +633,8 @@ fn in_spanish(text: &str) -> Option<&'static str> {
         "i need a screwdriver." => "necesito un destornillador.",
         "a screwdriver. the handle is warm." => "un destornillador. el mango está caliente.",
         "it could take something out of another car." => "podría sacarle algo a otro coche.",
-        "hold tab to see what is in your pockets." => {
-            "mantén tab para ver lo que llevas en los bolsillos."
+        "press tab to see what is in your pockets." => {
+            "pulsa tab para ver lo que llevas en los bolsillos."
         }
         "four screws. somebody had already loosened three." => {
             "cuatro tornillos. alguien ya había aflojado tres."

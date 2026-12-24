@@ -220,7 +220,7 @@ impl Ending {
 }
 
 /// what taking each thing says
-fn found_lines(memory: Memory) -> &'static [&'static str] {
+pub fn found_lines(memory: Memory) -> &'static [&'static str] {
     match memory {
         Memory::Tape => &[
             "a tape. the label is in your handwriting.",

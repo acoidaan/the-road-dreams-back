@@ -888,6 +888,26 @@ pub fn screwdriver() -> Model {
 }
 
 /// each thing that can be found, seen from the front, 0 is its middle
+/// two of them, they look at z
+pub fn fog_lamps(apart: f32) -> Model {
+    let mut lamps = Model::default();
+    for x in [-apart / 2.0, apart / 2.0] {
+        lamps.ball(
+            vec3(x, 0.0, 0.03),
+            vec3(0.1, 0.1, 0.06),
+            9,
+            PAINT | 0x00747080,
+        );
+        lamps.ball(
+            vec3(x, 0.0, 0.07),
+            vec3(0.08, 0.08, 0.04),
+            9,
+            GLOW | 0x00E0B050,
+        );
+    }
+    lamps
+}
+
 pub fn memory(memory: Memory) -> Model {
     match memory {
         Memory::Photo => photograph(),
@@ -976,7 +996,10 @@ fn receipt() -> Model {
     m.block(vec3(0.0, -0.13, 0.0), vec3(0.14, 0.26, 0.002), PAPER);
     let mut line = |words: &str, y: f32, dot: f32| {
         let words = said(words);
-        let long = (words.chars().count() * 6 - 1) as f32 * dot;
+        let squares = (words.chars().count() * 6 - 1) as f32;
+        // another language can need more letters than the paper has room for
+        let dot = dot.min(0.132 / squares);
+        let long = squares * dot;
         m.letters(words, vec3(long / 2.0, y, 0.0026), -RIGHT, UP, dot, DARK);
     };
     line("LAST GAS", 0.095, 0.0025);

@@ -190,6 +190,9 @@ pub struct Shared {
     pub remembered: Dial,
     /// 0 is silence
     pub volume: Dial,
+    /// the same for the music alone, and for everything that is not music
+    pub music: Dial,
+    pub effects: Dial,
     /// beat of the music, from 0 to 1, the lamps and the moon follow it
     pub pulse: Dial,
     events: [AtomicU32; QUEUE],
@@ -200,6 +203,7 @@ pub struct Shared {
 impl Shared {
     pub fn new(seed: u32) -> Arc<Shared> {
         let dial = Dial::default;
+        let full = || Dial(AtomicU32::new(1f32.to_bits()));
         Arc::new(Shared {
             seed: AtomicU32::new(seed),
             strange: dial(),
@@ -215,6 +219,8 @@ impl Shared {
             toll: dial(),
             remembered: dial(),
             volume: dial(),
+            music: full(),
+            effects: full(),
             pulse: dial(),
             events: std::array::from_fn(|_| AtomicU32::new(0)),
             written: AtomicU32::new(0),
@@ -696,6 +702,8 @@ pub struct Synth {
     height: f32,
     toll: f32,
     volume: f32,
+    /// how loud the music and the rest are
+    parts: [f32; 2],
 }
 
 impl Synth {
@@ -762,6 +770,7 @@ impl Synth {
             height: 0.0,
             toll: 0.0,
             volume: 0.0,
+            parts: [1.0; 2],
         }
     }
 
@@ -1219,6 +1228,10 @@ impl Synth {
         self.height += (self.shared.height.get() - self.height) * follow * 0.3;
         self.toll += (self.shared.toll.get() - self.toll) * follow;
         self.volume += (self.shared.volume.get() - self.volume) * follow * 0.4;
+        for (part, dial) in (self.parts.iter_mut()).zip([&self.shared.music, &self.shared.effects])
+        {
+            *part += (dial.get() - *part) * follow * 0.4;
+        }
         let strange = self.strange;
         let time = (self.clock as f64 / rate as f64) as f32;
 
@@ -1298,6 +1311,12 @@ impl Synth {
             wet *= left;
         }
 
+        // until here everything was music, also the tape
+        let [loud, effects] = self.parts;
+        music = music.map(|sound| sound * loud);
+        wet *= loud;
+        radio *= loud;
+
         // a slow heart, with the strangeness and with the toll it comes closer
         let near = (strange * 0.55).max(self.toll).max(wires * 0.9);
         self.thud *= 1.0 - 5.5 * second;
@@ -1341,7 +1360,6 @@ impl Synth {
         self.wind[0] += (noise - self.wind[0]) * blow;
         self.wind[1] += (self.wind[0] - self.wind[1]) * 0.08;
         world += self.wind[1] * (0.55 - 0.2 * self.inside);
-        world += radio;
         self.television += (self.shared.television.get() - self.television) * follow;
         if self.television > 0.001 {
             // only the sharp part of the noise, and it trembles
@@ -1367,8 +1385,11 @@ impl Synth {
                 sine(&mut self.phone[0], 1040.0, rate) + sine(&mut self.phone[1], 1297.0, rate);
             let ring = ring * tremble * phone * phone * 0.05;
             world += ring;
-            wet += ring;
+            wet += ring * effects;
         }
+
+        // the loudspeaker of the car is in the world, but it is music
+        world = world * effects + radio;
 
         // a big room that isn't there
         let send = wet + (music[0] + music[1]) * 0.35 + world * 0.12;
@@ -1379,7 +1400,8 @@ impl Synth {
         }
 
         let master = self.volume * 2.1;
-        let finish = |music: f32, tail: f32| ((music + tail + thud + world) * master).tanh();
+        let finish =
+            |music: f32, tail: f32| ((music + tail + thud * effects + world) * master).tanh();
         (finish(music[0], tail[0]), finish(music[1], tail[1]))
     }
 }
@@ -1422,6 +1444,28 @@ mod tests {
         Event::Ignition,
         Event::Keys,
     ];
+
+    #[test]
+    fn the_music_and_the_rest_can_be_turned_off() {
+        let power = |music: f32, effects: f32| -> f32 {
+            let shared = Shared::new(5);
+            shared.volume.set(1.0);
+            shared.lands[0].set(1.0);
+            shared.engine.set(0.5);
+            // the loudspeaker of the car plays the tape
+            shared.cassette.set(1.0);
+            shared.music.set(music);
+            shared.effects.set(effects);
+            let mut synth = Synth::new(shared.clone(), 44_100.0);
+            // what was already sounding takes a moment to leave
+            for _ in 0..44_100 * 12 {
+                synth.next();
+            }
+            (0..44_100).map(|_| synth.next().0.powi(2)).sum()
+        };
+        assert!(power(0.0, 0.0) < 1e-4, "{}", power(0.0, 0.0));
+        assert!(power(1.0, 0.0) > 1.0 && power(0.0, 1.0) > 1.0);
+    }
 
     /// each one alone, over a trip where nothing else changes
     #[test]

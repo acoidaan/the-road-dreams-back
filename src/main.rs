@@ -58,7 +58,10 @@ mod weather;
 mod window;
 
 use game::speed::Test;
+use std::cell::Cell;
+use std::rc::Rc;
 use std::time::{SystemTime, UNIX_EPOCH};
+use winit::keyboard::KeyCode;
 
 const WIDTH: usize = 384;
 const HEIGHT: usize = 216;
@@ -94,13 +97,19 @@ fn main() {
     game.wait_at_the_stop();
     let mut test = alone.then(|| Test::new(sound.clone(), settings, true));
     let mut remembered = game.dreams().len();
+    let full = Rc::new(Cell::new(settings.full));
     // everything inside runs once per frame, dt is how long the last one took in seconds
     window::run(
         "the road dreams back",
         WIDTH,
         HEIGHT,
         vec![0; WIDTH * HEIGHT],
+        full.clone(),
         move |pixels, input, dt| {
+            if input.was_pressed(KeyCode::F11) {
+                game.settings.full = !game.settings.full;
+                full.set(game.settings.full);
+            }
             if let Some(running) = &mut test {
                 speakers.check(dt);
                 if let Some(next) = running.frame(pixels, input, dt) {
@@ -126,6 +135,7 @@ fn main() {
             }
             if game.settings != settings {
                 settings = game.settings;
+                full.set(settings.full);
                 settings::save(&settings);
             }
             if game.wants_test() {

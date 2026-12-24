@@ -142,7 +142,7 @@ The last ending decides how the next dream is. `Car::new`, `Place::new` and `Sca
 | The empty seat | purple | a small shoe | there is a toy car on the bench |
 | The water | dark teal | a silver fish | the floor of the shelter is wet |
 
-Memories stay from one dream to the next until you wake up, but only while the game is open. The endings are saved as soon as they happen, each one is added to the end of the file. After each memory, a line at the bottom says for half a minute that `Tab` shows them, until you use it once.
+Memories stay from one dream to the next until you wake up, but only while the game is open. The endings are saved as soon as they happen, each one is added to the end of the file. After each memory, a line at the bottom says for half a minute that `Tab` shows them, until you use it once. The list keeps the last picture of the dream behind it, so while it is open only the chosen thing is drawn, on a small screen of its own.
 
 ## Anomalies
 

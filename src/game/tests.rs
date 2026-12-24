@@ -1391,6 +1391,42 @@ fn the_settings_are_drawn_only_when_they_change() {
 }
 
 #[test]
+fn everything_you_have_can_be_read() {
+    let mut game = Bot::new(7).game;
+    let mut pixels = vec![0; WIDTH * HEIGHT];
+    game.parts = Part::ALL.map(|part| (part, true)).to_vec();
+    game.story.found = Memory::ALL.to_vec();
+    game.story.answers = Question::ALL.map(|question| (question, true)).to_vec();
+    for spanish in [false, true] {
+        game.settings.spanish = spanish;
+        // nothing moves until it is closed
+        let time = game.time;
+        press(&mut game, KeyCode::Tab);
+        let count = Part::ALL.len() + MEMORIES + Question::ALL.len();
+        for at in 0..count {
+            assert_eq!(game.pocket.as_ref().unwrap().at, at);
+            game.draw(&mut pixels);
+            press(&mut game, KeyCode::KeyS);
+        }
+        // the call doesn't fit in one page, after the last one it starts again
+        for _ in 0..4 {
+            press(&mut game, KeyCode::KeyS);
+        }
+        press(&mut game, KeyCode::KeyE);
+        assert_eq!(game.pocket.as_ref().unwrap().page, 1);
+        press(&mut game, KeyCode::KeyW);
+        let pocket = game.pocket.as_ref().unwrap();
+        assert_eq!((pocket.at, pocket.page, game.time), (3, 0, time));
+        // it closes, and that is all the key does
+        press(&mut game, KeyCode::Escape);
+        assert!(game.pocket.is_none() && !game.is_paused());
+    }
+    game.story.ending = Some(Ending::Snow);
+    press(&mut game, KeyCode::Tab);
+    assert!(game.pocket.is_none());
+}
+
+#[test]
 fn escape_stops_the_dream_and_keeps_what_you_choose() {
     let mut bot = Bot::new(7);
     let mut pixels = vec![0; WIDTH * HEIGHT];
@@ -1407,7 +1443,9 @@ fn escape_stops_the_dream_and_keeps_what_you_choose() {
     bot.game.draw(&mut pixels);
 
     // the mouse, up to the top
-    bot.game.update(&keys(&[KeyCode::ArrowDown]), DT);
+    for _ in 0..4 {
+        bot.game.update(&keys(&[KeyCode::ArrowDown]), DT);
+    }
     for _ in 0..30 {
         bot.game.update(&keys(&[KeyCode::ArrowRight]), DT);
     }
@@ -2340,7 +2378,8 @@ fn details() {
     save(&mut bot.game, "d_question");
     bot.game.story.answer(Some(true));
     bot.game.story.answers.push((Question::Call, false));
-    bot.game.pocket = true;
+    bot.game.update(&keys(&[KeyCode::Tab]), DT);
+    bot.game.pocket.as_mut().unwrap().at = 9;
     save(&mut bot.game, "d_said");
     let mut bot = fresh(3);
     let stand = bot.point(3, 12.6, 7.4);
@@ -2438,7 +2477,7 @@ fn details() {
     for name in ["dashboard", "pocket"] {
         let mut input = Input::default();
         if name == "pocket" {
-            input.keys.insert(KeyCode::Tab);
+            input.pressed.insert(KeyCode::Tab);
         }
         bot.game.update(&input, DT);
         bot.game.story = Story::default();
@@ -2568,6 +2607,15 @@ fn the_menu_changes_the_options() {
         KeyCode::KeyE,
         KeyCode::KeyA,
         KeyCode::KeyS,
+        KeyCode::KeyA,
+        KeyCode::KeyS,
+        KeyCode::KeyS,
+        KeyCode::KeyD,
+        KeyCode::KeyS,
+        KeyCode::KeyD,
+        KeyCode::KeyS,
+        KeyCode::KeyD,
+        KeyCode::KeyS,
         KeyCode::KeyD,
         KeyCode::KeyS,
         KeyCode::KeyE,
@@ -2585,7 +2633,17 @@ fn the_menu_changes_the_options() {
         game.draw(&mut pixels);
     }
     let chosen = game.settings;
-    assert_eq!((chosen.volume, chosen.mouse, chosen.spanish), (9, 6, true));
+    let wanted = Settings {
+        volume: 9,
+        music: 9,
+        effects: 10,
+        brightness: 6,
+        mouse: 6,
+        invert: true,
+        full: true,
+        spanish: true,
+    };
+    assert_eq!(chosen, wanted);
     assert_eq!(spanish::said("NEW GAME"), "NUEVA PARTIDA");
 }
 
@@ -2606,9 +2664,10 @@ fn another_language_writes_everything_again() {
 
     // and from the settings, in the middle of a dream
     let mut game = Bot::new(7).game;
-    for key in [KeyCode::Escape, KeyCode::KeyS, KeyCode::KeyS, KeyCode::KeyD] {
+    for key in [KeyCode::Escape].into_iter().chain([KeyCode::KeyS; 7]) {
         press(&mut game, key);
     }
+    press(&mut game, KeyCode::KeyD);
     game.story.say(&["again."]);
     assert_eq!(spanish::said("again."), "otra vez.");
     press(&mut game, KeyCode::KeyA);
