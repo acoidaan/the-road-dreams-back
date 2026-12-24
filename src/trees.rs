@@ -85,10 +85,16 @@ impl Forest {
         }
     }
 
-    /// clear says where nothing grows: some points, and how much space they need
-    pub fn draw(&self, screen: &mut Screen, view: &View, clear: &[(Vec3, f32)]) {
+    /// clear says where nothing grows: some points, and how much space they need.
+    /// half is 0 or 1, each one draws every other tree
+    pub fn draw(&self, screen: &mut Screen, view: &View, clear: &[(Vec3, f32)], half: usize) {
+        let mut count = 0;
         for_each_near(view.eye.x, view.eye.z, CELLS, clear, |tree| {
-            if screen.sees(view, tree.at, self.reach[tree.model] * tree.size) {
+            if !screen.sees(view, tree.at, self.reach[tree.model] * tree.size) {
+                return;
+            }
+            count += 1;
+            if count % 2 == half {
                 let turn = Basis::new(tree.heading, 0.0);
                 let sized = Basis {
                     right: turn.right * tree.size,

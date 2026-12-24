@@ -89,6 +89,17 @@ impl Screen {
         seen.z > -radius && seen.x.abs() - seen.z * wide < radius * wide.hypot(1.0)
     }
 
+    /// add what another screen of the same size has seen
+    pub fn join(&mut self, other: &Screen) {
+        for (i, &closeness) in other.closeness.iter().enumerate() {
+            if closeness > self.closeness[i] {
+                self.closeness[i] = closeness;
+                self.color[i] = other.color[i];
+                self.normal[i] = other.normal[i];
+            }
+        }
+    }
+
     /// draw a triangle given in world coordinates
     pub fn triangle(&mut self, view: &View, triangle: &Triangle) {
         self.turned(view, triangle, |normal| normal);

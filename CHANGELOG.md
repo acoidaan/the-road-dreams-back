@@ -23,4 +23,4 @@
 - A question stays on the screen until you answer it.
 - The hint of `Tab` leaves after half a minute.
 - The window opens with a size that fits in the screen. It has an icon, and so does the program on Windows.
-- Only the trees in front of you are drawn, and the far ones are simpler, so each frame takes less time.
+- Each frame takes around half the time between the trees: only the ones in front of you are drawn, the far ones are simpler, and other threads draw them at the same time as the rest.

@@ -1276,8 +1276,31 @@ impl Game {
         sound.volume.set(volume * self.settings.loudness());
     }
 
-    /// everything that can be seen, except the inside of the car
-    fn draw_world(&self, screen: &mut Screen, view: &View) {
+    /// everything that can be seen. The trees take as long as all the rest, so they are drawn
+    /// at the same time, and what is close comes from outside
+    fn draw_world(&self, screen: &mut Screen, view: &View, close: impl FnOnce(&mut Screen)) {
+        let (width, height, focal) = (screen.width, screen.height, screen.focal);
+        let clear = &self.sights.clear();
+        std::thread::scope(|scope| {
+            let woods = [0, 1].map(|half| {
+                scope.spawn(move || {
+                    // each thread has its own trip
+                    set_seed(self.seed);
+                    let mut woods = Screen::new(width, height, focal);
+                    self.forest.draw(&mut woods, view, clear, half);
+                    woods
+                })
+            });
+            self.draw_things(screen, view, clear);
+            close(screen);
+            for half in woods {
+                screen.join(&half.join().unwrap());
+            }
+        });
+    }
+
+    /// the world without its trees
+    fn draw_things(&self, screen: &mut Screen, view: &View, clear: &[(Vec3, f32)]) {
         let still = Basis::new(0.0, 0.0);
         screen.clear();
         for place in &self.places {
@@ -1315,8 +1338,7 @@ impl Game {
             figure.draw(screen, view);
         }
         self.posts.draw(screen, view);
-        let clear = self.sights.clear();
-        self.grass.draw(screen, view, self.time, &clear);
+        self.grass.draw(screen, view, self.time, clear);
         self.poles.draw(screen, view);
         weather::draw(screen, view, self.time, |x, z| {
             let mut floors = self.places.iter().filter_map(|place| place.floor_at(x, z));
@@ -1326,7 +1348,6 @@ impl Game {
         for crowd in self.crowds() {
             crowd.draw(screen, view);
         }
-        self.forest.draw(screen, view, &clear);
         let mut bulbs = Model::default();
         for light in oncoming::lights(self.here().z).into_iter().flatten() {
             bulbs.block(light.at, vec3(0.3, 0.2, 0.3), GLOW | FLAME);
@@ -1448,14 +1469,14 @@ impl Game {
 
         // the screens are taken out so the rest of the game can be read while drawing
         let mut screen = std::mem::replace(&mut self.screen, Screen::new(0, 0, 1.0));
-        self.draw_world(&mut screen, &view);
-        if self.player.is_driving() {
-            let kilometers = self.odometer();
-            self.car.draw_inside(&mut screen, &view, &kilometers);
-        } else {
-            self.car.draw(&mut screen, &view);
-            self.draw_yourself(&mut screen, &view);
-        }
+        self.draw_world(&mut screen, &view, |screen| {
+            if self.player.is_driving() {
+                self.car.draw_inside(screen, &view, &self.odometer());
+            } else {
+                self.car.draw(screen, &view);
+                self.draw_yourself(screen, &view);
+            }
+        });
         if let Some(table) = &self.table {
             self.draw_table(&mut screen, &view, table, &mut lights);
         }
@@ -1498,7 +1519,7 @@ impl Game {
         };
         let mut mirror = std::mem::replace(&mut self.mirror, Screen::new(0, 0, 1.0));
         let mut lights = lights.to_vec();
-        self.draw_world(&mut mirror, &behind);
+        self.draw_world(&mut mirror, &behind, |_| {});
 
         // turning around there is nobody on that seat
         if self.passenger.is_some() {

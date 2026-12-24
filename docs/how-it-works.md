@@ -34,7 +34,7 @@ Chance alone would leave most of the trips without a pier, so the marsh always h
 
 ## Drawing a frame
 
-1. Everything becomes triangles. Each pixel keeps a color, what it is made of, and how close it is, so the order doesn't matter.
+1. Everything becomes triangles. Each pixel keeps a color, what it is made of, and how close it is, so the order doesn't matter. That is why the trees can be drawn by two more threads, each one on its own screen, and joined at the end.
 2. `resolve` goes over the pixels once. From the closeness it gets back the point of the world, and there it adds the ground texture, the lamps and the fog.
 3. The palette chooses one of 26 colors. Dithering pushes neighbouring pixels in different directions to imitate the colors in between.
 
