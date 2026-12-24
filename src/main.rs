@@ -31,6 +31,7 @@ mod posts;
 mod random;
 mod road;
 mod scarecrows;
+mod settings;
 mod shapes;
 mod sights;
 mod sky;
@@ -71,7 +72,9 @@ fn main() {
         .ok();
 
     let mut game = game::Game::new(WIDTH, HEIGHT, seed, sound, dreams::load());
+    game.settings = settings::load();
     let mut remembered = game.dreams().len();
+    let mut settings = game.settings;
     // everything inside runs once per frame, dt is how long the last one took in seconds
     window::run(
         "the road dreams back",
@@ -84,6 +87,11 @@ fn main() {
                 remembered = game.dreams().len();
                 dreams::save(game.dreams());
             }
+            if game.settings != settings {
+                settings = game.settings;
+                settings::save(&settings);
+            }
+            !game.is_paused()
         },
     );
 }

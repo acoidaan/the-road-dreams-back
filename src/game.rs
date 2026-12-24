@@ -1,6 +1,8 @@
 mod alone;
 mod debug;
+mod news;
 mod night;
+mod pause;
 mod pocket;
 mod radio;
 mod scenes;
@@ -31,6 +33,7 @@ use crate::posts::{self, Posts};
 use crate::random::{salted, set_seed, smooth};
 use crate::road::{ROAD_HALF_WIDTH, road_center, road_height};
 use crate::scarecrows::Scarecrows;
+use crate::settings::Settings;
 use crate::shapes::Model;
 use crate::sights::Sights;
 use crate::story::{Ending, Question, Story};
@@ -78,6 +81,9 @@ const WARNING: f32 = 55.0;
 
 /// how much the land bends when everything is strange, 100 meters away it is 10 meters
 const BEND: f32 = 0.001;
+
+/// until you do it once
+const REMEMBER: &str = "[TAB]  WHAT YOU REMEMBER";
 
 const TEXT: u32 = 0x00E8E4D8;
 const TITLE: u32 = 0x00C88A3A;
@@ -162,6 +168,14 @@ pub struct Game {
     parts: Vec<(Part, bool)>,
     /// the list of what you have is open
     pocket: bool,
+    /// you have opened it once, nobody has to say how
+    pocket_known: bool,
+    /// news that the radio has given in this dream
+    news: usize,
+    /// memories that the radio already knows
+    corrected: usize,
+    /// it has told you where to go with all of them
+    called: bool,
     /// how long you have looked at who sleeps on the bench, nobody after you look away
     sleeper: Option<f32>,
     /// number of the last chapter, and how long its name has been there
@@ -187,8 +201,6 @@ pub struct Game {
     night: Option<Night>,
     /// when the last step of someone behind you sounded
     stalked_at: f32,
-    /// what you have just taken, in front of your eyes
-    showing: Option<Memory>,
     /// the chair where you are
     resting: Option<Rest>,
     /// someone has already sat down behind you
@@ -202,6 +214,10 @@ pub struct Game {
     was_broken: bool,
     broken_counter: bool,
     menu: Menu,
+    /// what the player has chosen
+    pub settings: Settings,
+    /// the line of the settings where you are, nothing if they are closed
+    pause: Option<usize>,
     /// how much the view trembles after a hit, from 0 to 1
     shake: f32,
     /// furthest point of the trip so far
@@ -281,6 +297,10 @@ impl Game {
             behind: None,
             parts: Vec::new(),
             pocket: false,
+            pocket_known: false,
+            news: 0,
+            corrected: 0,
+            called: false,
             sleeper: Some(0.0),
             chapter: (-1, 0.0),
             asked: Vec::new(),
@@ -294,7 +314,6 @@ impl Game {
             tape_part: i32::MIN,
             night: None,
             stalked_at: -60.0,
-            showing: None,
             resting: None,
             sat: false,
             calls: 0,
@@ -304,6 +323,8 @@ impl Game {
             was_broken: false,
             broken_counter: false,
             menu: Menu::default(),
+            settings: Settings::default(),
+            pause: None,
             shake: 0.0,
             reached: 0.0,
             posts: Posts::new(),
@@ -331,6 +352,7 @@ impl Game {
             self.story.say(&[
                 "...",
                 "you don't know this place.",
+                "you had told someone ten more minutes.",
                 "there is a car. the engine is still warm.",
             ]);
         }
@@ -358,8 +380,11 @@ impl Game {
             _ => {}
         }
         let dreams = std::mem::take(&mut self.dreams);
+        let (settings, pocket_known) = (self.settings, self.pocket_known);
         *self = Game::new(self.width, self.height, seed, self.sound.clone(), dreams);
         (self.trip, self.time, self.title) = (trip, time, 1.5);
+        (self.settings, self.pocket_known) = (settings, pocket_known);
+        self.corrected = found.len();
         (self.story.found, self.story.answers, self.parts) = (found, answers, parts);
         self.wake_up();
     }
@@ -371,14 +396,23 @@ impl Game {
     }
 
     fn update(&mut self, input: &Input, dt: f32) {
-        let input = &self.use_menu(input);
+        if self.use_pause(input) {
+            // the sound goes on, or you couldn't choose how loud it is
+            self.update_sound();
+            return;
+        }
+        let mut input = self.use_menu(input);
+        input.mouse_x *= self.settings.mouse_speed();
+        input.mouse_y *= self.settings.mouse_speed();
+        let input = &input;
         self.pocket = input.is_key_down(KeyCode::Tab);
+        self.pocket_known |= self.pocket;
         self.time += dt;
         self.shake *= (1.0 - 5.0 * dt).max(0.0);
         let letter = self.title <= 0.0 && self.story.update(dt);
         if letter {
-            let spoken = self.passenger.is_some() && self.player.is_driving();
-            let spoken = spoken || self.is_locked_in() || self.cassette > 0;
+            // the radio, the tape or someone behind you
+            let spoken = self.player.is_driving() || self.is_locked_in();
             self.sound
                 .play(if self.on_phone || spoken && self.story.is_quote() {
                     Event::Voice
@@ -450,6 +484,7 @@ impl Game {
         self.watch_behind(dt);
         self.watch_thief(dt);
         self.tell_tale(input, dt);
+        self.hear_news();
         self.watch_counter();
         self.freeze(dt);
         self.listen_to_tape();
@@ -951,7 +986,6 @@ impl Game {
                 }
                 self.sound.play(Event::Take);
                 self.story.take(memory);
-                self.showing = Some(memory);
                 if memory == Memory::Photo {
                     self.lock_in();
                 }
@@ -1220,11 +1254,12 @@ impl Game {
         });
         let known = self.story.found.len() as f32 / MEMORIES as f32;
         sound.remembered.set(known);
-        sound.volume.set(if self.title > 0.0 {
+        let volume = if self.title > 0.0 {
             0.35
         } else {
             1.0 - self.fade * 0.6
-        });
+        };
+        sound.volume.set(volume * self.settings.loudness());
     }
 
     /// everything that can be seen, except the inside of the car
@@ -1346,7 +1381,9 @@ impl Game {
         let black = self.title > 0.0 || self.fade >= 1.0;
         if black {
             pixels.fill(0);
-            self.write_black(pixels);
+            if !self.draw_pause(pixels) {
+                self.write_black(pixels);
+            }
             return;
         }
 
@@ -1415,6 +1452,9 @@ impl Game {
         self.screen = screen;
 
         self.close_eyes(pixels);
+        if self.draw_pause(pixels) {
+            return;
+        }
         self.write_chapter(pixels);
         self.write_text(pixels);
         self.draw_pocket(pixels);
@@ -1702,6 +1742,7 @@ impl Game {
 
         let near_car = self.player.is_near(&self.car);
         let full = matches!(self.can, Some((_, true)));
+        let tab = !self.pocket_known && !self.story.found.is_empty();
         if self.resting.is_some() {
             center(bottom, "[E]  GET UP", SOFT);
         } else if matches!(self.thief, Thief::Leaving(_)) {
@@ -1722,11 +1763,15 @@ impl Game {
                 center(bottom, "W  GO   S  BRAKE   A D  STEER", SOFT);
             } else if self.car.speed.abs() < 0.3 {
                 center(bottom, "[E]  GET OUT", SOFT);
+            } else if tab {
+                center(bottom, REMEMBER, TITLE);
             }
         } else if near_car {
             center(bottom, "[E]  GET IN", TEXT);
+        } else if tab {
+            center(bottom, REMEMBER, TITLE);
         } else if self.trip == 0 && self.reached < 5.0 {
-            center(bottom, "W A S D  WALK   SHIFT  RUN", SOFT);
+            center(bottom, "W A S D  WALK   SHIFT  RUN   ESC  SETTINGS", SOFT);
         }
     }
 
@@ -1748,7 +1793,12 @@ impl Game {
         }
         if let Some(ending) = self.story.ending {
             center(middle - LINE * 5, ending.name(), TEXT);
-            let known = format!("{} OF {MEMORIES} REMEMBERED", self.story.found.len());
+            let known = format!(
+                "{} OF {MEMORIES} REMEMBERED     {} OF {} DREAMED",
+                self.story.found.len(),
+                self.dreamed(),
+                Ending::ALL.len()
+            );
             center(middle - LINE * 3, &known, SOFT);
             // the ones that have not been dreamed yet have no name
             let seen = |one: &Ending| self.dreams.contains(one);
@@ -1764,6 +1814,7 @@ impl Game {
             let mut center = |y: usize, text: &str, color: u32| {
                 write_centered(pixels, self.width, y, text, color);
             };
+            center(self.height - LINE * 4 + 2, self.whisper(), TITLE);
             center(self.height - LINE * 2, "[E]  CLOSE YOUR EYES", SOFT);
         }
     }

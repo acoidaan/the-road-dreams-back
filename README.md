@@ -53,7 +53,7 @@ cargo run --release
 
 Every trip is different. The game prints its number when it starts, and `cargo run --release -- 1234` repeats the trip 1234.
 
-The endings you have reached are kept in `~/.local/share/the-road-dreams-back/dreams.txt`, or in `%APPDATA%\the-road-dreams-back\dreams.txt` on Windows. Delete that file to dream for the first time again.
+The endings you have reached are kept in `~/.local/share/the-road-dreams-back/dreams.txt`, or in `%APPDATA%\the-road-dreams-back\dreams.txt` on Windows. Delete that file to dream for the first time again. The settings are next to it, in `settings.txt`.
 
 | System | What it needs before |
 |---|---|
@@ -76,7 +76,7 @@ It is played and tested on Linux. For Windows it compiles, but nobody has played
 | `1` `2` | answer a question | same |
 | `F1` | testing menu: go anywhere, make anything happen | same |
 | `F11` | full screen | full screen |
-| `Esc` | release the mouse, click to capture it again | same |
+| `Esc` | settings: volume, mouse speed and the controls, the game waits | same |
 
 ## Inspirations
 

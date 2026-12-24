@@ -78,6 +78,7 @@ impl Ending {
                 "someone is coming for you. it is not far.",
                 "there was coffee in your lap. it is cold.",
                 "you close your eyes. the car is not moving.",
+                "the radio says that nobody has left the road tonight.",
                 "nobody is standing by the road.",
             ],
             Ending::Keeper => &[
@@ -325,6 +326,8 @@ pub struct Story {
     time: f32,
     /// it waits for you to read it, it is not only a thought
     pub held: bool,
+    /// what is in your hand while its own lines are read
+    pub showing: Option<Memory>,
     pub ending: Option<Ending>,
     /// someone waits for an answer, and since when
     asking: Option<(Question, f32)>,
@@ -340,6 +343,7 @@ impl Story {
         self.queue = lines.iter().map(|line| line.to_string()).collect();
         self.time = 0.0;
         self.held = false;
+        self.showing = None;
     }
 
     /// the same, but nothing else can be done until it ends
@@ -384,6 +388,7 @@ impl Story {
     pub fn take(&mut self, memory: Memory) {
         self.found.push(memory);
         self.tell(found_lines(memory));
+        self.showing = Some(memory);
         if memory == Memory::Voice {
             self.asking = Some((Question::Call, 0.0));
         }

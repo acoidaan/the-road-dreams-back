@@ -37,7 +37,10 @@ fn handset() -> Model {
 impl Game {
     /// true while you look at the last thing you have found
     pub(super) fn is_showing(&self) -> bool {
-        let has_shape = !matches!(self.showing, None | Some(Memory::Voice | Memory::Name));
+        let has_shape = !matches!(
+            self.story.showing,
+            None | Some(Memory::Voice | Memory::Name)
+        );
         has_shape && self.story.held && self.story.is_talking()
     }
 
@@ -74,7 +77,7 @@ impl Game {
                 false,
             );
         };
-        if let Some(memory) = self.showing.filter(|_| self.is_showing()) {
+        if let Some(memory) = self.story.showing.filter(|_| self.is_showing()) {
             // close enough to read it
             let at = view.eye + view.basis.apply(vec3(0.05, -0.05, 0.36));
             let turn = Basis {
@@ -84,21 +87,18 @@ impl Game {
             };
             let thing = furniture::memory(memory);
             screen.model(view, &thing.triangles, at, &turn);
-            // held by its edge, with the thumb in front
-            let edge = match memory {
-                Memory::Photo => 0.12,
-                Memory::Drawing => 0.14,
-                Memory::Receipt => 0.07,
-                _ => 0.09,
+            // where the thumb is, on the front and next to the lower corner
+            let thumb = match memory {
+                Memory::Photo => vec3(0.094, -0.062, -0.008),
+                Memory::Drawing => vec3(0.113, -0.056, -0.008),
+                Memory::Receipt => vec3(0.046, -0.086, -0.008),
+                _ => vec3(0.08, -0.034, -0.02),
             };
-            let grip = at + view.basis.apply(vec3(edge + 0.012, -0.045, 0.016));
-            pose.hands[1] = Hand::around(
-                body.undo(grip - feet),
-                body.undo(view.basis.apply(vec3(-0.75, 0.6, 0.0))),
-                body.undo(view.basis.apply(vec3(0.35, 0.3, 1.0))),
-                false,
+            pose.hands[1] = Hand::pinching(
+                body.undo(at + view.basis.apply(thumb) - feet),
+                body.undo(view.basis.apply(vec3(-0.6, 0.8, 0.1))),
+                body.undo(view.basis.apply(vec3(0.62, 0.42, 0.66))),
             );
-            pose.hands[1].closed = 0.45;
             return screen.model(view, &pose.model().triangles, feet, &body);
         }
         if self.on_phone {

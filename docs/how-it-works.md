@@ -5,8 +5,8 @@ Everything lives in `src/`, one idea per file. A good order to read it:
 | Files | What they do |
 |---|---|
 | `main.rs`, `window.rs`, `input.rs` | open the window, read the keys and the mouse, call `Game::frame` 60 times per second |
-| `dreams.rs` | the endings of other days, saved in a small text file |
-| `game.rs` | joins all the pieces: moves everything, checks what can be used, draws in order. `game/scenes.rs` has the moments you don't control, `game/alone.rs` what the road does so you stay close to the car, `game/radio.rs` the radio and the counter, `game/pocket.rs` what you carry, `game/yourself.rs` your body, `game/debug.rs` the testing menu, and `game/tests.rs` a bot that plays |
+| `dreams.rs`, `settings.rs` | the endings of other days and what the player prefers, saved in small text files |
+| `game.rs` | joins all the pieces: moves everything, checks what can be used, draws in order. `game/scenes.rs` has the moments you don't control, `game/alone.rs` what the road does so you stay close to the car, `game/radio.rs` the radio and the counter, `game/news.rs` what the radio tells about you, `game/pocket.rs` what you carry, `game/pause.rs` the settings and the controls, `game/yourself.rs` your body, `game/debug.rs` the testing menu, and `game/tests.rs` a bot that plays |
 | `vec3.rs`, `camera.rs` | points and directions, and turning them |
 | `triangles.rs`, `shapes.rs`, `surface.rs` | the renderer: triangles with depth, the shapes made of them, and textures like brick or bark |
 | `sprite.rs`, `cast.rs`, `giants.rs` | flat drawings painted by code, and everyone who is drawn that way |
@@ -111,6 +111,7 @@ Each place is a chapter. What ties them together is in `game/tale.rs` and `game/
 - **The back seat**: after the motel someone gets in your car. They can only be seen in the mirror.
 - **The motel**: the room is locked, and the key is behind another door. Once you have the photograph, the door closes.
 - **The tape**: while it plays, someone talks between the songs. Each side says different things.
+- **The news**: the radio tells your accident before it happens. In the next dreams it tells the last ending, and each memory makes it correct something. With the six it tells you where to go. `game/news.rs` has all of it, and also the line of the ending screen that points to an ending you haven't dreamed and can reach now.
 - **The last chapter**: a real road at 4:02, far behind the start of the trip, where nothing is strange. The eyes close and `E` opens them. The more they close, the more the dream comes back. If they close completely, you go back a bit. It ends when you stop the car in time and look behind you.
 
 ## One dream after another
@@ -133,7 +134,7 @@ The last ending decides how the next dream is. `Car::new`, `Place::new` and `Sca
 | The empty seat | purple | a small shoe | there is a toy car on the bench |
 | The water | dark teal | a silver fish | the floor of the shelter is wet |
 
-Memories stay from one dream to the next until you wake up, but only while the game is open. The endings are saved.
+Memories stay from one dream to the next until you wake up, but only while the game is open. The endings are saved. After the first memory, a line at the bottom says that `Tab` shows them, until you use it.
 
 ## Anomalies
 

@@ -758,6 +758,8 @@ impl Sight {
                 }
                 // one of them has heard you
                 figures[2].looking = None;
+                // without it nobody sees them from the road
+                light = Some((vec3(-side * 3.0, 2.6, 0.0), vec3(0.7, 0.95, 0.85), 14.0));
             }
             Kind::Wheel => {
                 away = 34.0;

@@ -319,7 +319,7 @@ impl Game {
             return;
         }
         let all = lines();
-        pocket::darken(pixels, self.width, (LETTER * 34, LINE * (LINES + 2)));
+        pocket::darken(pixels, self.width, 0..LETTER * 34, LINE * (LINES + 2));
         let first = self
             .menu
             .at

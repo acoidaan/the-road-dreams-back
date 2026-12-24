@@ -1,5 +1,6 @@
 use super::*;
 use crate::parts::Part;
+use std::ops::Range;
 
 // what you have found: the pieces that go from one car to another, and the list with everything
 
@@ -94,13 +95,13 @@ impl Game {
         if !self.pocket {
             return;
         }
-        let mut lines = vec![("WHAT YOU HAVE".to_string(), TITLE), (String::new(), SOFT)];
+        let mut lines = vec![("WHAT YOU HAVE".to_string(), TITLE)];
         for part in Part::ALL {
             let branch = if part.needs().is_some() { "  - " } else { "" };
             let line = if self.has(part) {
                 (format!("{branch}{}", part.name()), TEXT)
             } else if part.needs().is_none_or(|tool| self.has(tool)) {
-                (format!("{branch}? ? ?  {}", part.hint()), SOFT)
+                (format!("{branch}{}", part.hint()), SOFT)
             } else {
                 (format!("{branch}? ? ?"), SOFT)
             };
@@ -108,23 +109,14 @@ impl Game {
         }
         lines.push((String::new(), SOFT));
         lines.push(("WHAT YOU REMEMBER".to_string(), TITLE));
-        lines.push((String::new(), SOFT));
         for (memory, name, hint) in HINTS {
             lines.push(if self.story.found.contains(&memory) {
                 (name.to_string(), TEXT)
             } else {
-                (format!("? ? ?  {hint}"), SOFT)
+                (hint.to_string(), SOFT)
             });
         }
-        let wide = if self.story.answers.is_empty() {
-            LETTER * 34
-        } else {
-            self.width
-        };
-        darken(pixels, self.width, (wide, LINE * (lines.len() + 1)));
-        for (i, (line, color)) in lines.iter().enumerate() {
-            write(pixels, self.width, (8, 6 + i * LINE), line, *color);
-        }
+        self.write_list(pixels, 0, &lines);
         if self.story.answers.is_empty() {
             return;
         }
@@ -133,20 +125,29 @@ impl Game {
             .into_iter()
             .filter(|&one| self.story.has_answered(one));
         let said = asked.map(|one| match self.story.was_honest(one) {
-            true => (one.answers()[1], TEXT),
-            false => ("? ? ?", SOFT),
+            true => (one.answers()[1].to_string(), TEXT),
+            false => ("? ? ?".to_string(), SOFT),
         });
-        let title = [("WHAT YOU HAVE SAID", TITLE), ("", SOFT)];
-        for (i, (line, color)) in title.into_iter().chain(said).enumerate() {
-            write(pixels, self.width, (212, 6 + i * LINE), line, color);
+        let title = ("WHAT YOU HAVE SAID".to_string(), TITLE);
+        let said: Vec<_> = std::iter::once(title).chain(said).collect();
+        self.write_list(pixels, 204, &said);
+    }
+
+    /// only what is behind the words gets dark
+    fn write_list(&self, pixels: &mut [u32], left: usize, lines: &[(String, u32)]) {
+        let longest = lines.iter().map(|line| line.0.len()).max().unwrap_or(0);
+        let wide = left..left + 16 + longest * LETTER;
+        darken(pixels, self.width, wide, LINE * (lines.len() + 1));
+        for (i, (line, color)) in lines.iter().enumerate() {
+            write(pixels, self.width, (left + 8, 6 + i * LINE), line, *color);
         }
     }
 }
 
-/// a dark corner to write on
-pub(super) fn darken(pixels: &mut [u32], width: usize, (wide, high): (usize, usize)) {
+/// a dark piece of the top to write on
+pub(super) fn darken(pixels: &mut [u32], width: usize, columns: Range<usize>, high: usize) {
     for row in pixels.chunks_mut(width).take(high) {
-        for pixel in &mut row[..wide] {
+        for pixel in &mut row[columns.clone()] {
             // a quarter of its light
             *pixel = (*pixel >> 2) & 0x003F_3F3F;
         }

@@ -46,6 +46,8 @@ impl Bot {
             Memory::Receipt,
             Memory::Drawing,
         ];
+        // the radio has nothing new to say about them
+        (self.game.corrected, self.game.news) = (self.game.story.found.len(), usize::MAX);
         self.game.fuel_until = f32::INFINITY;
         for barrier in &mut self.game.barriers {
             barrier.done_part = 1.0;
@@ -942,6 +944,22 @@ fn the_real_road_forgives() {
     panic!("nobody said anything");
 }
 
+#[test]
+fn what_you_find_is_put_away_before_the_next_thing() {
+    let mut game = Game::new(WIDTH, HEIGHT, 7, Shared::new(7), Vec::new());
+    for memory in [
+        Memory::Tape,
+        Memory::Photo,
+        Memory::Receipt,
+        Memory::Drawing,
+    ] {
+        game.use_thing(Use::Take(memory), Vec3::default());
+        assert!(game.is_showing(), "{memory:?}");
+        game.use_thing(Use::Look(&["something else."]), Vec3::default());
+        assert!(!game.is_showing(), "{memory:?}");
+    }
+}
+
 /// the tape says something in each part of the trip, and never twice in the same one
 #[test]
 fn the_tape_talks() {
@@ -1305,6 +1323,110 @@ fn a_cat_walks_on_the_keyboard() {
             scope.spawn(move || (first..24).step_by(6).for_each(play));
         }
     });
+}
+
+#[test]
+fn escape_stops_the_dream_and_keeps_what_you_choose() {
+    let mut bot = Bot::new(7);
+    let mut pixels = vec![0; WIDTH * HEIGHT];
+    bot.game.update(&keys(&[KeyCode::Escape]), DT);
+    let (time, look) = (bot.game.time, bot.game.camera.look);
+    let mut turn = keys(&[KeyCode::KeyA]);
+    turn.mouse_x = 100.0;
+    for _ in 0..30 {
+        bot.game.update(&turn, DT);
+    }
+    assert_eq!((bot.game.time, bot.game.camera.look), (time, look));
+    assert_eq!(bot.game.settings.volume, 0);
+    assert_eq!(bot.game.sound.volume.get(), 0.0);
+    bot.game.draw(&mut pixels);
+
+    // the mouse, up to the top
+    bot.game.update(&keys(&[KeyCode::ArrowDown]), DT);
+    for _ in 0..30 {
+        bot.game.update(&keys(&[KeyCode::ArrowRight]), DT);
+    }
+    bot.game.update(&keys(&[KeyCode::Escape]), DT);
+    assert!(!bot.game.is_paused() && bot.game.time > time);
+    bot.game.update(
+        &Input {
+            mouse_x: 100.0,
+            ..Input::default()
+        },
+        DT,
+    );
+    let turned = bot.game.camera.look - look;
+    assert!((turned - 0.4).abs() < 0.001, "{turned}");
+
+    // another dream doesn't change it
+    let chosen = bot.game.settings;
+    bot.game.again();
+    assert_eq!(bot.game.settings, chosen);
+}
+
+#[test]
+fn the_radio_corrects_itself_with_what_you_remember() {
+    let mut bot = Bot::new(7);
+    bot.get_in();
+    // everything that is said while driving to a point
+    let listen = |bot: &mut Bot, meters: f32| {
+        let mut said = String::new();
+        let from = bot.game.car.position;
+        while bot.game.car.position < from + meters {
+            bot.drive(bot.game.car.position + 0.2);
+            if let Some((line, length)) = bot.game.story.line()
+                && line.len() == length
+                && !said.contains(&line)
+            {
+                said += &line;
+            }
+        }
+        said
+    };
+    let first = listen(&mut bot, 400.0);
+    assert!(first.contains("a grey car has left the road at 4:12"));
+    assert!(first.contains("ten minutes left"), "{first}");
+    bot.game.story.found.push(Memory::Drawing);
+    assert!(listen(&mut bot, 80.0).contains("a yellow window"));
+    assert!(!listen(&mut bot, 80.0).contains("a correction"));
+
+    // in the next dream it knows how the last one ended, and what you still remember
+    bot.game.dreams = vec![Ending::Bed];
+    bot.game.again();
+    for _ in 0..500 {
+        bot.game.update(&Input::default(), DT);
+    }
+    bot.get_in();
+    let next = listen(&mut bot, 200.0);
+    assert!(next.contains("there is a bed in the road"));
+    assert!(!next.contains("a correction") && !next.contains("grey"));
+}
+
+#[test]
+fn the_whisper_only_promises_what_can_be_done() {
+    let mut game = Game::new(WIDTH, HEIGHT, 7, Shared::new(7), Vec::new());
+    let mut heard = Vec::new();
+    // following it always takes you to a new one, until there are none
+    while game.dreamed() < Ending::ALL.len() {
+        let whisper = game.whisper();
+        assert!(!heard.contains(&whisper), "{whisper}");
+        heard.push(whisper);
+        let ending = Ending::ALL
+            .into_iter()
+            .find(|&one| news::hint(one) == whisper);
+        game.dreams.push(ending.unwrap());
+    }
+    assert!(!heard.contains(&game.whisper()));
+
+    // your name opens the toll forever, or until you wake up
+    game.story.found.push(Memory::Name);
+    game.dreams = Ending::ALL
+        .into_iter()
+        .filter(|&one| one != Ending::Chair)
+        .collect();
+    assert_ne!(game.whisper(), news::hint(Ending::Chair));
+    game.dreams.push(Ending::Awake);
+    assert_eq!(game.whisper(), news::hint(Ending::Chair));
 }
 
 /// save what the game looks like: cargo test --release photos -- --ignored
@@ -2026,7 +2148,6 @@ fn details() {
     ] {
         let mut bot = fresh(0);
         bot.game.story.take(memory);
-        bot.game.showing = Some(memory);
         bot.game.build_world();
         let ahead = bot.game.view().eye + vec3(0.0, 0.0, 5.0);
         photo(&mut bot, &format!("take_{memory:?}"), ahead);
@@ -2234,6 +2355,8 @@ fn details() {
     let mut bot = Bot::new(7);
     bot.game.update(&keys(&[KeyCode::F1]), DT);
     save(&mut bot.game, "d_menu");
+    bot.game.update(&keys(&[KeyCode::Escape]), DT);
+    save(&mut bot.game, "d_settings");
     let mut bot = fresh(0);
     for i in 0..60 {
         let z = 900.0 + i as f32 * 20.0;

@@ -15,6 +15,8 @@ const SOLE: u32 = 0x00403C48;
 
 /// from the wrist, the middle of what a closed hand holds
 const GRIP: Vec3 = vec3(0.0, -0.024, 0.092);
+/// and where the thumb of an open hand presses
+const THUMB: Vec3 = vec3(-0.068, -0.026, 0.094);
 /// upper arm and forearm, thigh and shin, in meters
 const ARM: (f32, f32) = (0.29, 0.27);
 const LEG: (f32, f32) = (0.47, 0.47);
@@ -56,6 +58,15 @@ impl Hand {
             },
             closed: 1.0,
         }
+    }
+
+    /// the right hand with something flat between the thumb, at a point, and the
+    /// fingers, that go behind it
+    pub fn pinching(at: Vec3, fingers: Vec3, back: Vec3) -> Hand {
+        let mut hand = Hand::around(at, fingers.cross(back), back, false);
+        hand.at = at + hand.turn.apply(GRIP - THUMB);
+        hand.closed = 0.0;
+        hand
     }
 
     /// where the arm ends

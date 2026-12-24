@@ -1,28 +1,39 @@
 use crate::story::Ending;
 use std::path::PathBuf;
 
-/// where the endings are remembered, or nothing if the system doesn't say where to keep things
-fn file() -> Option<PathBuf> {
+const FILE: &str = "dreams.txt";
+
+/// what is saved goes here, or nothing if the system doesn't say where to keep things
+fn file(name: &str) -> Option<PathBuf> {
     let folder = |name: &str| std::env::var_os(name).map(PathBuf::from);
     let base = folder("XDG_DATA_HOME")
         .or_else(|| folder("APPDATA"))
         .or_else(|| folder("HOME").map(|home| home.join(".local/share")))?;
-    Some(base.join("the-road-dreams-back").join("dreams.txt"))
+    Some(base.join("the-road-dreams-back").join(name))
+}
+
+/// the text of a saved file, empty if there isn't one
+pub fn recall(name: &str) -> String {
+    let text = file(name).and_then(|path| std::fs::read_to_string(path).ok());
+    text.unwrap_or_default()
+}
+
+/// the game goes on if it can't be written, it only forgets
+pub fn keep(name: &str, text: &str) {
+    let Some(path) = file(name) else { return };
+    let folder = path.parent().map_or(Ok(()), std::fs::create_dir_all);
+    if let Err(error) = folder.and_then(|_| std::fs::write(&path, text)) {
+        eprintln!("{name} will be forgotten: {error}");
+    }
 }
 
 /// every ending so far, the last one is the newest
 pub fn load() -> Vec<Ending> {
-    let text = file().and_then(|path| std::fs::read_to_string(path).ok());
-    read(&text.unwrap_or_default())
+    read(&recall(FILE))
 }
 
-/// the game goes on if it can't be written, it only forgets
 pub fn save(dreams: &[Ending]) {
-    let Some(path) = file() else { return };
-    let folder = path.parent().map_or(Ok(()), std::fs::create_dir_all);
-    if let Err(error) = folder.and_then(|_| std::fs::write(&path, write(dreams))) {
-        eprintln!("this dream will be forgotten: {error}");
-    }
+    keep(FILE, &write(dreams));
 }
 
 /// one ending in each line

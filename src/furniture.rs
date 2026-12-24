@@ -1088,7 +1088,7 @@ fn flat_tape() -> Model {
     );
     // the window, and a wheel on each side with its teeth
     flat.soft_block(
-        vec3(0.0, 0.053, 0.012),
+        vec3(0.0, 0.053, 0.0135),
         vec3(0.13, 0.034, 0.005),
         0.002,
         black,
