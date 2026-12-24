@@ -4,7 +4,7 @@ Everything lives in `src/`, one idea per file. A good order to read it:
 
 | Files | What they do |
 |---|---|
-| `main.rs`, `window.rs`, `input.rs` | open the window, read the keys and the mouse, call `Game::frame` 60 times per second |
+| `main.rs`, `window.rs`, `icon.rs`, `input.rs` | open the window with its icon, read the keys and the mouse, call `Game::frame` 60 times per second |
 | `dreams.rs`, `settings.rs` | the endings of other days and what the player prefers, saved in small text files |
 | `game.rs` | joins all the pieces: moves everything, checks what can be used, draws in order. `game/scenes.rs` has the moments you don't control, `game/alone.rs` what the road does so you stay close to the car, `game/radio.rs` the radio and the counter, `game/news.rs` what the radio tells about you, `game/pocket.rs` what you carry, `game/pause.rs` the settings and the controls, `game/yourself.rs` your body, `game/debug.rs` the testing menu, and `game/tests.rs` a bot that plays |
 | `vec3.rs`, `camera.rs` | points and directions, and turning them |

@@ -7,7 +7,7 @@ use crate::random::{noise, salted, salted2};
 use crate::road::{PLACE_EVERY, STRETCH, road_center};
 use crate::shapes::Model;
 use crate::surface;
-use crate::triangles::Screen;
+use crate::triangles::{Screen, Triangle};
 use crate::vec3::{Basis, UP, Vec3, vec3};
 
 /// size of the squares where there can be one tree, in meters
@@ -61,23 +61,19 @@ pub struct Forest {
     models: Vec<Model>,
     /// how far the branches of each one get from its foot, when it is one meter high
     reach: Vec<f32>,
-    /// the same hands with less detail, from far away nobody sees the nails
-    far_hands: Vec<Model>,
+    /// the same ones with less detail, from far away nobody sees the nails
+    far: Vec<Model>,
 }
 
 impl Forest {
     pub fn new() -> Forest {
-        let models: Vec<Model> = KINDS
-            .iter()
-            .flat_map(|&kind| (0..VARIANTS).map(move |i| grow(kind, i as i32)))
-            .collect();
-        let far_hands = (0..VARIANTS)
-            .map(|pose| {
-                let mut model = Model::default();
-                hand(&mut model, pose, true);
-                model
-            })
-            .collect();
+        let all = |far: bool| -> Vec<Model> {
+            KINDS
+                .iter()
+                .flat_map(|&kind| (0..VARIANTS).map(move |i| grow(kind, i as i32, far)))
+                .collect()
+        };
+        let models = all(false);
         let corners = |model: &Model| {
             let all = model.triangles.iter().flat_map(|triangle| triangle.corners);
             all.map(|corner| corner.length()).fold(0.0, f32::max)
@@ -85,7 +81,7 @@ impl Forest {
         Forest {
             reach: models.iter().map(corners).collect(),
             models,
-            far_hands,
+            far: all(true),
         }
     }
 
@@ -100,13 +96,8 @@ impl Forest {
                     forward: turn.forward * tree.size,
                 };
                 let far = (tree.at - view.eye).length() > tree.size * 6.0;
-                let model = if far && KINDS[tree.model / VARIANTS] == Kind::Hand {
-                    &self.far_hands[tree.model % VARIANTS]
-                } else {
-                    &self.models[tree.model]
-                };
-                let model = &model.triangles;
-                screen.model(view, model, tree.at, &sized);
+                let models = if far { &self.far } else { &self.models };
+                screen.closed_model(view, &models[tree.model].triangles, tree.at, &sized);
             }
         });
     }
@@ -232,7 +223,7 @@ fn tree_in(column: i32, row: i32) -> Option<Tree> {
 }
 
 /// grow a tree one meter high
-fn grow(kind: Kind, variant: i32) -> Model {
+fn grow(kind: Kind, variant: i32, far: bool) -> Model {
     let mut model = Model::default();
     let salt = 60 + kind as i32 * VARIANTS as i32 + variant;
     match kind {
@@ -245,7 +236,7 @@ fn grow(kind: Kind, variant: i32) -> Model {
                 (0.34, 0.032),
                 4,
                 Vec3::default(),
-                (salt, 1),
+                (salt, 1, far),
             );
         }
         Kind::Reaching => {
@@ -257,10 +248,10 @@ fn grow(kind: Kind, variant: i32) -> Model {
                 (0.36, 0.036),
                 4,
                 bias,
-                (salt, 1),
+                (salt, 1, far),
             );
         }
-        Kind::Hand => hand(&mut model, variant as usize, false),
+        Kind::Hand => hand(&mut model, variant as usize, far),
         Kind::Hanging => {
             let top = vec3(0.0, 1.25, 0.0);
             branch(
@@ -270,7 +261,7 @@ fn grow(kind: Kind, variant: i32) -> Model {
                 (0.38, 0.034),
                 4,
                 vec3(0.0, -0.05, 0.0),
-                (salt, 1),
+                (salt, 1, far),
             );
         }
     }
@@ -480,7 +471,7 @@ fn branch(
     size: (f32, f32),
     depth: i32,
     bias: Vec3,
-    (salt, name): (i32, i32),
+    (salt, name, far): (i32, i32, bool),
 ) {
     let (length, thick) = size;
     let to = from + way * length;
@@ -497,6 +488,18 @@ fn branch(
             (to, thick * 0.6),
         ];
         model.pipe(&path, sides, surface::BARK | BARK);
+    } else if far && depth == 0 {
+        let across = way
+            .cross(bias + UP * 0.3 + vec3(0.1, 0.0, 0.2))
+            .normalized()
+            * thick;
+        let out = across.cross(way);
+        model.triangles.push(Triangle {
+            corners: [from - across, from + across, to],
+            // it is so thin that it has no back
+            normals: [out, -out, out],
+            color: BARK,
+        });
     } else {
         model.stick(from, to, (thick, thick * 0.6), sides, BARK);
     }
@@ -522,7 +525,15 @@ fn branch(
         };
         let smaller = 0.55 + 0.25 * salted(child, salt + 400);
         let size = (length * smaller, thick * 0.58);
-        branch(model, start, next, size, depth - 1, bias, (salt, child));
+        branch(
+            model,
+            start,
+            next,
+            size,
+            depth - 1,
+            bias,
+            (salt, child, far),
+        );
     }
 }
 
@@ -536,9 +547,9 @@ mod tests {
         let forest = Forest::new();
         let size = |i: usize| forest.models[i].triangles.len();
         assert!((0..KINDS.len() * VARIANTS).all(|i| size(i) < 5000));
-        for hand in &forest.far_hands {
-            let count = hand.triangles.len();
-            assert!(count < 2300, "{count}");
+        for (near, far) in forest.models.iter().zip(&forest.far) {
+            let (near, far) = (near.triangles.len(), far.triangles.len());
+            assert!(far <= near && far < 2300, "{near} {far}");
         }
     }
 

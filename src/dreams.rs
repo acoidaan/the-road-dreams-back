@@ -7,7 +7,10 @@ const FILE: &str = "dreams.txt";
 
 /// what is saved goes here, or nothing if the system doesn't say where to keep things
 fn file(name: &str) -> Option<PathBuf> {
-    let folder = |name: &str| std::env::var_os(name).map(PathBuf::from);
+    let folder = |name: &str| {
+        let path = std::env::var_os(name).map(PathBuf::from);
+        path.filter(|path| path.is_absolute())
+    };
     let base = folder("XDG_DATA_HOME")
         .or_else(|| folder("APPDATA"))
         .or_else(|| folder("HOME").map(|home| home.join(".local/share")))?;
@@ -16,8 +19,9 @@ fn file(name: &str) -> Option<PathBuf> {
 
 /// the text of a saved file, empty if there isn't one
 pub fn recall(name: &str) -> String {
-    let text = file(name).and_then(|path| std::fs::read_to_string(path).ok());
-    text.unwrap_or_default()
+    let bytes = file(name).and_then(|path| std::fs::read(path).ok());
+    // a broken letter only spoils its line
+    String::from_utf8_lossy(&bytes.unwrap_or_default()).into_owned()
 }
 
 /// write a whole file

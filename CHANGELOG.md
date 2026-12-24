@@ -11,6 +11,8 @@
 - Some poles hid what is behind them.
 - The testing menu could erase the endings that were saved.
 - The cold and the flowers cut what you were reading.
+- On Windows, the sound left for good when you connected or disconnected some headphones.
+- One broken letter in the saved file was enough to lose all the endings.
 - `A` and `D` at the same time turned the car to the left.
 - A debug build stopped with an error when driving backwards.
 
@@ -20,5 +22,5 @@
 - The game waits if you go to another window.
 - A question stays on the screen until you answer it.
 - The hint of `Tab` leaves after half a minute.
-- The window opens with a size that fits in the screen, and it has an icon.
-- Only the trees in front of you are drawn, so each frame takes less time.
+- The window opens with a size that fits in the screen. It has an icon, and so does the program on Windows.
+- Only the trees in front of you are drawn, and the far ones are simpler, so each frame takes less time.

@@ -233,6 +233,12 @@ impl Shared {
             .store(written.wrapping_add(1), Ordering::Release);
     }
 
+    /// nobody was listening, what is waiting would sound all at once
+    pub fn forget(&self) {
+        self.read
+            .store(self.written.load(Ordering::Acquire), Ordering::Release);
+    }
+
     fn next_event(&self) -> Option<Event> {
         let read = self.read.load(Ordering::Relaxed);
         if read == self.written.load(Ordering::Acquire) {
@@ -1497,6 +1503,16 @@ mod tests {
                 scope.spawn(move || listen(land));
             }
         });
+    }
+
+    #[test]
+    fn what_nobody_heard_is_forgotten() {
+        let shared = Shared::new(4);
+        (0..QUEUE * 2).for_each(|_| shared.play(Event::Scare));
+        shared.forget();
+        assert_eq!(shared.next_event(), None);
+        shared.play(Event::Ring);
+        assert_eq!(shared.next_event(), Some(Event::Ring));
     }
 
     #[test]

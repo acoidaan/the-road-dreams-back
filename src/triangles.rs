@@ -257,6 +257,19 @@ impl Screen {
             self.turned(view, &moved, |normal| basis.apply(normal));
         }
     }
+
+    /// the same for something closed: the sides that look away are behind the others
+    pub fn closed_model(&mut self, view: &View, model: &[Triangle], at: Vec3, basis: &Basis) {
+        // where the eye is for the model, that is cheaper than moving all of it
+        let size = basis.up.dot(basis.up);
+        let eye = basis.undo(view.eye - at) * (1.0 / size);
+        for triangle in model {
+            let mut corners = triangle.normals.iter().zip(&triangle.corners);
+            if corners.any(|(normal, &corner)| normal.dot(eye - corner) > 0.0) {
+                self.model(view, std::slice::from_ref(triangle), at, basis);
+            }
+        }
+    }
 }
 
 #[cfg(test)]

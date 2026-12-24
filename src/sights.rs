@@ -1093,7 +1093,7 @@ impl Sight {
                     vec3(0.0, 1.7, 0.0),
                     "read them",
                     &[
-                        "all of them point at different places.",
+                        "all of them point to different places.",
                         "all of them are the place where you are standing.",
                     ],
                 ));

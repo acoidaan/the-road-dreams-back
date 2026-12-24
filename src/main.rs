@@ -1,3 +1,6 @@
+// on windows the released game does not open a console behind it
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 mod ambience;
 mod audio;
 mod barriers;
@@ -14,6 +17,7 @@ mod game;
 mod giants;
 mod grass;
 mod ground;
+mod icon;
 mod input;
 mod light;
 mod matches;
@@ -66,10 +70,7 @@ fn main() {
 
     cast::paint_everyone();
     let sound = synth::Shared::new(seed);
-    // the sound lasts as long as this variable, without it the game is still playable
-    let _stream = audio::start(sound.clone())
-        .inspect_err(|error| eprintln!("no sound: {error}"))
-        .ok();
+    let mut speakers = audio::Speakers::new(sound.clone());
 
     let mut game = game::Game::new(WIDTH, HEIGHT, seed, sound, dreams::load());
     game.settings = settings::load();
@@ -83,6 +84,7 @@ fn main() {
         vec![0; WIDTH * HEIGHT],
         move |pixels, input, dt| {
             game.frame(pixels, input, dt);
+            speakers.check(dt);
             if game.dreams().len() != remembered {
                 dreams::save(game.dreams(), remembered);
                 remembered = game.dreams().len();

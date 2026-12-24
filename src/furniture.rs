@@ -285,7 +285,7 @@ pub fn pump(number: &str, k: f32) -> Model {
                     GLOW | WARM,
                 );
                 m.letters(
-                    "LITRES",
+                    "LITERS",
                     vec3(0.2, 1.185, 0.27),
                     -RIGHT,
                     UP,
