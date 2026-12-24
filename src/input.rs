@@ -13,6 +13,19 @@ pub struct Input {
     pub mouse_x: f32,
     /// the same, downwards
     pub mouse_y: f32,
+    /// what the last picture needed
+    pub took: Took,
+}
+
+/// how long the last picture took, in seconds
+#[derive(Clone, Copy, Default)]
+pub struct Took {
+    /// to move and draw everything
+    pub draw: f32,
+    /// to make it as big as the window and give it to the system
+    pub show: f32,
+    /// size of the window, in pixels
+    pub window: (u32, u32),
 }
 
 impl Input {

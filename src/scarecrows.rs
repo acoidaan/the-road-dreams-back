@@ -9,7 +9,7 @@ use crate::road::{PLACE_EVERY, STRETCH, road_center};
 use crate::shapes::Model;
 use crate::triangles::Screen;
 use crate::vec3::{Basis, UP, Vec3, vec3};
-use crate::walls::Wall;
+use crate::walls::{Wall, row};
 
 /// there can be one in each piece of field, this is how long it is in meters
 const SPACING: f32 = 21.0;
@@ -93,12 +93,16 @@ impl Scarecrows {
                 up: UP * one.size,
                 forward: turn.forward * one.size,
             };
-            screen.model(view, &self.models[one.model].triangles, one.at, &turn);
+            screen.model(view, &self.models[one.model], one.at, &turn);
         }
     }
 
     pub fn walls(&self) -> impl Iterator<Item = Wall> {
-        self.near.iter().map(|one| Wall::new(one.at, 0.25, 0.25))
+        // the arms too, they are open
+        self.near.iter().flat_map(|one| {
+            let arm = Basis::new(one.heading, 0.0).right * (0.8 * one.size);
+            row(one.at - arm, one.at + arm, 0.2)
+        })
     }
 }
 

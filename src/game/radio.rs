@@ -7,6 +7,8 @@ const RADIO_AT: Vec3 = vec3(0.03, 0.62, 0.53);
 /// how long the counter stays broken each time, in meters
 const COUNTER: f32 = 90.0;
 
+/// how long each side lasts, in seconds. The rest of the night has its own music
+const SIDE: f32 = 80.0;
 /// someone talks between the songs of the tape every so many meters
 const TALKS: f32 = 370.0;
 /// what they say on each side
@@ -44,6 +46,25 @@ impl Game {
         self.tape_part = part;
     }
 
+    /// each side ends on its own, and the next time the other one plays
+    pub(super) fn turn_cassette(&mut self, dt: f32) {
+        if self.cassette == 0 {
+            return;
+        }
+        self.tape_left -= dt;
+        if self.tape_left <= 0.0 {
+            self.next_side = 3 - self.cassette;
+            self.play_side(0);
+            self.sound.play(Event::Click);
+        }
+    }
+
+    pub(super) fn play_side(&mut self, side: u32) {
+        self.cassette = side;
+        self.tape_left = SIDE;
+        self.car.display = ["FM 4.12", "TAPE  A", "TAPE  B"][side as usize];
+    }
+
     pub(super) fn looks_at_radio(&self) -> bool {
         if !self.player.is_driving() {
             return false;
@@ -68,8 +89,14 @@ impl Game {
     pub(super) fn touch_radio(&mut self) {
         self.sound.play(Event::Click);
         if self.story.found.contains(&Memory::Tape) {
-            self.cassette = (self.cassette + 1) % 3;
-            self.car.display = ["FM 4.12", "TAPE  A", "TAPE  B"][self.cassette as usize];
+            let side = match self.cassette {
+                0 => self.next_side,
+                1 => 2,
+                _ => 0,
+            };
+            // taking it out rewinds it
+            self.next_side = 1;
+            self.play_side(side);
             return;
         }
         self.stations += 1;

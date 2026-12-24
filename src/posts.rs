@@ -63,7 +63,7 @@ impl Posts {
                         Basis::new(0.0, lean * 0.5 * strangeness(at.z))
                     }
                 };
-                screen.model(view, &self.model.triangles, at, &turn);
+                screen.model(view, &self.model, at, &turn);
             }
         }
     }

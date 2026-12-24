@@ -3,6 +3,7 @@ use crate::text::squares;
 use crate::triangles::Triangle;
 use crate::vec3::{Basis, UP, Vec3, vec3};
 use std::f32::consts::{PI, TAU};
+use std::sync::OnceLock;
 
 /// a pile of triangles around its own origin, y is up and z is its front
 #[derive(Clone, Default)]
@@ -10,6 +11,21 @@ pub struct Model {
     pub triangles: Vec<Triangle>,
     /// flat drawings that go with it
     pub pictures: Vec<Picture>,
+    groups: Groups,
+}
+
+/// how many triangles are left out at once when they can't be seen
+pub const GROUP: usize = 24;
+
+/// a ball around every few triangles, a middle and a radius. It is worked out the first time that
+/// a model is drawn, and a copy starts without it because it is going to change
+#[derive(Default)]
+struct Groups(OnceLock<Vec<(Vec3, f32)>>);
+
+impl Clone for Groups {
+    fn clone(&self) -> Groups {
+        Groups::default()
+    }
 }
 
 /// a slice of something round, seen from the front
@@ -25,6 +41,30 @@ pub struct Slice {
 pub type Point = (Vec3, Vec3);
 
 impl Model {
+    /// the balls around its triangles, each one has GROUP of them
+    pub fn groups(&self) -> &[(Vec3, f32)] {
+        let ball = |group: &[Triangle]| {
+            let corners = || group.iter().flat_map(|triangle| triangle.corners);
+            let count = 1.0 / (group.len() * 3) as f32;
+            let middle = corners().fold(Vec3::default(), |sum, corner| sum + corner * count);
+            let far = corners().map(|corner| (corner - middle).length());
+            (middle, far.fold(0.0, f32::max))
+        };
+        let all = || self.triangles.chunks(GROUP).map(ball).collect();
+        self.groups.0.get_or_init(all)
+    }
+
+    /// how far it gets from its origin
+    pub fn reach(&self) -> f32 {
+        let all = self.triangles.iter().flat_map(|triangle| triangle.corners);
+        all.map(|corner| corner.length()).fold(0.0, f32::max)
+    }
+
+    /// say that it is different after it has been drawn
+    pub fn changed(&mut self) {
+        self.groups = Groups::default();
+    }
+
     /// a flat triangle
     pub fn triangle(&mut self, corners: [Vec3; 3], color: u32) {
         let normal = (corners[1] - corners[0])

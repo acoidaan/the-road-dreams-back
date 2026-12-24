@@ -1,6 +1,7 @@
 use crate::color::{join, split};
 use crate::mood::Mood;
 use crate::vec3::{Vec3, vec3};
+use std::sync::atomic::{AtomicU32, Ordering};
 
 /// 4x4 bayer matrix: neighbouring values are far apart, so the dots spread evenly
 const BAYER: [[f32; 4]; 4] = [
@@ -14,6 +15,8 @@ const BAYER: [[f32; 4]; 4] = [
 const SPREAD: f32 = 26.0;
 /// steps per channel of the table with the answers
 const STEPS: usize = 32;
+/// no color looks like this
+const UNKNOWN: u32 = u32::MAX;
 /// how much the sky changes before choosing the colors again, from 0 to 255
 const REFRESH: f32 = 4.0;
 
@@ -36,8 +39,11 @@ pub struct Palette {
     sky: (Vec3, Vec3),
     /// true with the colors of the brands
     shop: bool,
-    /// the closest color for every possible color, worked out beforehand
-    table: Vec<u32>,
+    /// all of them
+    colors: Vec<Vec3>,
+    /// the closest one for every possible color, found the first time that it is needed. Looking
+    /// for all of them at once stopped the picture each time that the sky changed
+    table: Vec<AtomicU32>,
 }
 
 impl Palette {
@@ -45,7 +51,8 @@ impl Palette {
         let mut palette = Palette {
             sky: (mood.top, mood.fog),
             shop: false,
-            table: vec![0; STEPS * STEPS * STEPS],
+            colors: Vec::new(),
+            table: (0..STEPS * STEPS * STEPS).map(|_| UNKNOWN.into()).collect(),
         };
         palette.fill(mood);
         palette
@@ -78,30 +85,43 @@ impl Palette {
         colors.push(mood.moon);
         colors.push(mood.moon.lerp(mood.fog, 0.5));
 
+        self.colors = colors;
+        self.table.fill_with(|| AtomicU32::new(UNKNOWN));
+    }
+
+    /// the closest one to a step of the table
+    fn closest(&self, i: usize) -> u32 {
         let level = |i: usize| (i as f32 + 0.5) * 256.0 / STEPS as f32;
-        for (i, entry) in self.table.iter_mut().enumerate() {
-            let wanted = vec3(
-                level(i / STEPS / STEPS),
-                level(i / STEPS % STEPS),
-                level(i % STEPS),
-            );
-            // the eye notices green the most and blue the least
-            let distance = |color: &Vec3| {
-                let gap = *color - wanted;
-                gap.x * gap.x * 0.35 + gap.y * gap.y * 0.5 + gap.z * gap.z * 0.15
-            };
-            let closest = colors
-                .iter()
-                .min_by(|a, b| distance(a).total_cmp(&distance(b)));
-            *entry = closest.map_or(0, |&color| join(color));
-        }
+        let wanted = vec3(
+            level(i / STEPS / STEPS),
+            level(i / STEPS % STEPS),
+            level(i % STEPS),
+        );
+        // the eye notices green the most and blue the least
+        let distance = |color: &Vec3| {
+            let gap = *color - wanted;
+            gap.x * gap.x * 0.35 + gap.y * gap.y * 0.5 + gap.z * gap.z * 0.15
+        };
+        let closest = self
+            .colors
+            .iter()
+            .min_by(|a, b| distance(a).total_cmp(&distance(b)));
+        closest.map_or(0, |&color| join(color))
     }
 
     /// the color of the palette for this pixel, neighbours take turns to imitate the ones between
     pub fn pick(&self, color: Vec3, x: usize, y: usize) -> u32 {
         let push = ((BAYER[y % 4][x % 4] + 0.5) / 16.0 - 0.5) * SPREAD;
         let index = |value: f32| ((value + push).clamp(0.0, 255.0) as usize) * STEPS / 256;
-        self.table[(index(color.x) * STEPS + index(color.y)) * STEPS + index(color.z)]
+        let i = (index(color.x) * STEPS + index(color.y)) * STEPS + index(color.z);
+        // if two cores look for the same one, both find the same
+        let known = self.table[i].load(Ordering::Relaxed);
+        if known != UNKNOWN {
+            return known;
+        }
+        let found = self.closest(i);
+        self.table[i].store(found, Ordering::Relaxed);
+        found
     }
 }
 

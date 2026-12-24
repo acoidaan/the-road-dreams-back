@@ -30,8 +30,8 @@ pub const WAKE_TIME: f32 = 6.0;
 const BOB_SIZE: f32 = 0.011;
 /// meters walked in each step, walking and running
 const STEP_LENGTH: (f32, f32) = (0.95, 1.55);
-/// how close the car has to be to get in, in meters
-const REACH: f32 = 2.8;
+/// how close you have to be to the side of the car to get in, in meters
+const REACH: f32 = 1.0;
 /// where you stand when getting out, from the middle of the car, in meters
 const DOOR: f32 = 1.5;
 /// how fast you walk away from something without wanting to, in meters per second
@@ -358,16 +358,24 @@ impl Player {
         self.stand_by(car);
     }
 
+    /// where you are, seen from the middle of the car: to the right and ahead
+    fn seen_from(&self, car: &Car) -> (f32, f32) {
+        let (sin, cos) = car.heading.sin_cos();
+        let (dx, dz) = (self.offset - car.offset, self.position - car.position);
+        (dx * cos - dz * sin, dx * sin + dz * cos)
+    }
+
+    /// meters from its sides, not from its middle
     fn distance_to(&self, car: &Car) -> f32 {
-        (self.position - car.position).hypot(self.offset - car.offset)
+        let (right, ahead) = self.seen_from(car);
+        let side = (right.abs() - car::WIDTH / 2.0).max(0.0);
+        side.hypot((ahead.abs() - car::LENGTH / 2.0).max(0.0))
     }
 
     /// push the player back to the closest side of the car when walking into it
     fn stay_out_of(&mut self, car: &Car) {
         let (sin, cos) = car.heading.sin_cos();
-        let (dx, dz) = (self.offset - car.offset, self.position - car.position);
-        // the same point, seen from the car
-        let (mut right, mut ahead) = (dx * cos - dz * sin, dx * sin + dz * cos);
+        let (mut right, mut ahead) = self.seen_from(car);
         let side = car::WIDTH / 2.0 + RADIUS - right.abs();
         let end = car::LENGTH / 2.0 + RADIUS - ahead.abs();
         if side <= 0.0 || end <= 0.0 {

@@ -66,14 +66,11 @@ pub fn sprite(who: Who, back: bool) -> &'static Sprite {
     DRAWINGS[who as usize][back as usize].get_or_init(|| draw(who, back))
 }
 
-/// painting takes a moment, so it is done before anyone has to be seen
 pub fn paint_everyone() {
-    std::thread::spawn(|| {
-        for who in ALL.into_iter().chain(GIANTS).chain([Child]) {
-            sprite(who, false);
-            sprite(who, true);
-        }
-    });
+    for who in ALL.into_iter().chain(GIANTS).chain([Child]) {
+        sprite(who, false);
+        sprite(who, true);
+    }
 }
 
 /// someone standing somewhere

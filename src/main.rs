@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod ambience;
+mod around;
 mod audio;
 mod barriers;
 mod biome;
@@ -10,6 +11,7 @@ mod camera;
 mod car;
 mod cast;
 mod color;
+mod crew;
 mod crows;
 mod dreams;
 mod furniture;
@@ -55,15 +57,17 @@ mod walls;
 mod weather;
 mod window;
 
+use game::speed::Test;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const WIDTH: usize = 384;
 const HEIGHT: usize = 216;
 
 fn main() {
+    let asked = std::env::args().nth(1);
+    let alone = asked.as_deref() == Some("speed");
     // the same number always gives the same trip: cargo run -- 1234
-    let seed = std::env::args()
-        .nth(1)
+    let seed = asked
         .and_then(|number| number.parse().ok())
         .unwrap_or_else(|| {
             let now = SystemTime::now().duration_since(UNIX_EPOCH);
@@ -71,19 +75,24 @@ fn main() {
         });
     println!("trip {seed}");
 
-    cast::paint_everyone();
-    snacks::print_everything();
+    // painting takes a moment, so it is done before anyone has to be seen. One after another,
+    // the other cores have to draw
+    std::thread::spawn(|| {
+        cast::paint_everyone();
+        snacks::print_everything();
+    });
     let sound = synth::Shared::new(seed);
     let mut speakers = audio::Speakers::new(sound.clone());
 
     let mut settings = settings::load();
     // the signs are written when the world is built
     spanish::choose(settings.spanish);
-    let mut game = game::Game::new(WIDTH, HEIGHT, seed, sound, dreams::load());
+    let mut game = game::Game::new(WIDTH, HEIGHT, seed, sound.clone(), dreams::load());
     game.settings = settings;
     let mut kept = dreams::load_kept();
     game.bring_back(kept.clone());
     game.wait_at_the_stop();
+    let mut test = alone.then(|| Test::new(sound.clone(), settings, true));
     let mut remembered = game.dreams().len();
     // everything inside runs once per frame, dt is how long the last one took in seconds
     window::run(
@@ -92,6 +101,15 @@ fn main() {
         HEIGHT,
         vec![0; WIDTH * HEIGHT],
         move |pixels, input, dt| {
+            if let Some(running) = &mut test {
+                speakers.check(dt);
+                if let Some(next) = running.frame(pixels, input, dt) {
+                    return next;
+                }
+                test = None;
+                game.after_test(pixels);
+                return game.next();
+            }
             game.frame(pixels, input, dt);
             speakers.check(dt);
             if game.has_forgotten() {
@@ -109,6 +127,9 @@ fn main() {
             if game.settings != settings {
                 settings = game.settings;
                 settings::save(&settings);
+            }
+            if game.wants_test() {
+                test = Some(Test::new(sound.clone(), settings, false));
             }
             game.next()
         },

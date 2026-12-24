@@ -35,7 +35,28 @@ fn in_spanish(text: &str) -> Option<&'static str> {
         "LINE 23" => "LÍNEA 23",
         "VOLUME" => "VOLUMEN",
         "MOUSE" => "RATÓN",
+        "MOUSE SPEED" => "SENSIBILIDAD",
         "CONTROLS" => "CONTROLES",
+        "SPEED TEST" => "RENDIMIENTO",
+        "[E]  LESS THAN A MINUTE" => "[E]  MENOS DE UN MINUTO",
+        // the speed test
+        "CORES" => "NÚCLEOS",
+        "PICTURES A SECOND" => "FPS DE MEDIA",
+        "THE WORST 1 OF 100" => "FPS EN LO PEOR",
+        "DRAWING, SHOWING" => "DIBUJAR, MOSTRAR",
+        "[E]  GO BACK" => "[E]  VOLVER",
+        "THE FIRST ROAD" => "LA PRIMERA CARRETERA",
+        "THE SHOP" => "LA TIENDA",
+        "THE WHEAT" => "EL TRIGO",
+        "A FAST TURN" => "UN GIRO RÁPIDO",
+        "THE MARSH" => "EL PANTANO",
+        "THE GIANT" => "EL GIGANTE",
+        "THE SNOW" => "LA NIEVE",
+        "PLANTED CARS" => "COCHES PLANTADOS",
+        "THE CAROUSEL" => "EL TIOVIVO",
+        "THE TOLL" => "EL PEAJE",
+        "THE FLOWERS" => "LAS FLORES",
+        "THE ASH" => "LA CENIZA",
         "W S  CHOOSE   E  TAKE IT" => "W S  ELEGIR   E  ACEPTAR",
         "CALL HOME" => "LLAMA A CASA",
         "IT IS ME" => "SOY YO",
@@ -117,7 +138,7 @@ fn in_spanish(text: &str) -> Option<&'static str> {
         "here" => "AQUI",
         "wake" => "ABRE",
         // chapters
-        "THERE HAS NEVER BEEN A BUS" => "NUNCA HA HABIDO GUAGUA",
+        "THERE HAS NEVER BEEN A BUS" => "NUNCA HA HABIDO BUS",
         "LAST GAS" => "ÚLTIMA GASOLINERA",
         "IT IS FOR YOU" => "ES PARA TI",
         "NO VACANCY" => "COMPLETO",
@@ -172,7 +193,7 @@ fn in_spanish(text: &str) -> Option<&'static str> {
         "KEEP DRIVING" => "SIGUE CONDUCIENDO",
         "HAVE YOU SEEN" => "¿HAS VISTO",
         "THIS ROAD" => "ESTA CARRETERA?",
-        "YOU PASSED IT" => "YA LO PASASTE",
+        "YOU PASSED IT" => "YA LO HAS PASADO",
         "GO ON" => "SIGUE",
         "DO NOT WAKE" => "NO DESPERTAR",
         "THE DRIVER" => "AL CONDUCTOR",
@@ -192,7 +213,7 @@ fn in_spanish(text: &str) -> Option<&'static str> {
         "THEY STOPPED DRIVING" => "DEJARON DE CONDUCIR",
         "GO BACK TO SLEEP" => "VUELVE A DORMIR",
         "DON'T TELL ANYONE" => "NO SE LO DIGAS A NADIE",
-        "I AM ONLY RESTING THEM" => "SOLO LOS ESTOY DESCANSANDO",
+        "I AM ONLY RESTING THEM" => "SOLO LES ESTOY DANDO UN RESPIRO",
         "WAKE ME UP" => "DESPIÉRTAME",
         // things that are sold
         "LITERS" => "LITROS",
@@ -203,7 +224,7 @@ fn in_spanish(text: &str) -> Option<&'static str> {
         "push the tree" => "empujar el árbol",
         "push the bed" => "empujar la cama",
         "knock" => "llamar",
-        "lie down" => "acostarte",
+        "lie down" => "tumbarte",
         "look at the can" => "mirar la lata",
         "try again" => "intentarlo otra vez",
         "look" => "mirar",
@@ -401,7 +422,7 @@ fn in_spanish(text: &str) -> Option<&'static str> {
         }
         "the wheels don't touch the ground anymore." => "las ruedas ya no tocan el suelo.",
         "you are next to the car. you never left it." => {
-            "estás al lado del coche. nunca te fuiste."
+            "estás al lado del coche. nunca te has ido."
         }
         "i should take the car." => "debería coger el coche.",
         "it is too far to walk. it is always too far." => {
@@ -476,7 +497,7 @@ fn in_spanish(text: &str) -> Option<&'static str> {
         "'it is 4:02. there is a bed in the road.'" => {
             "'son las 4:02. hay una cama en la carretera.'"
         }
-        "'drive slowly. it is not empty.'" => "'conduzcan despacio. no está vacía.'",
+        "'drive slowly. it is not empty.'" => "'conduzca despacio. no está vacía.'",
         "'it is 4:02. two cars have hit the same tree.'" => {
             "'son las 4:02. dos coches han dado con el mismo árbol.'"
         }
@@ -563,7 +584,7 @@ fn in_spanish(text: &str) -> Option<&'static str> {
         // awake
         "you touch your own shoulder." => "te tocas tu propio hombro.",
         "a horn. gravel. a white line under the wheel." => {
-            "una bocina. gravilla. una línea blanca bajo la rueda."
+            "un claxon. gravilla. una línea blanca bajo la rueda."
         }
         "keep your eyes open." => "mantén los ojos abiertos.",
         "'wake up!'" => "'¡despierta!'",
@@ -717,9 +738,9 @@ fn in_spanish(text: &str) -> Option<&'static str> {
         "'can we go home?'" => "'¿nos vamos a casa?'",
         "there is nobody outside." => "no hay nadie fuera.",
         // places
-        "you wait for the bus." => "esperas la guagua.",
+        "you wait for the bus." => "esperas el bus.",
         "there has never been a bus. there is only a bench." => {
-            "nunca ha habido guagua. solo hay un banco."
+            "nunca ha habido bus. solo hay un banco."
         }
         "the photo is from tomorrow." => "la foto es de mañana.",
         "you are in a bed. you look well." => "estás en una cama. tienes buena cara.",
@@ -917,7 +938,7 @@ fn in_spanish(text: &str) -> Option<&'static str> {
         "you can't hear the road anymore." => "ya no oyes la carretera.",
         "after a while it can't hear you." => "al rato ella tampoco te oye a ti.",
         "the grass is warm, like something asleep." => "la hierba está tibia, como algo dormido.",
-        "you lie down to listen to it breathe." => "te acuestas para oírla respirar.",
+        "you lie down to listen to it breathe." => "te tumbas para oírla respirar.",
         "you shake them by the shoulder." => "le sacudes el hombro.",
         "they open your eyes." => "abre tus ojos.",
         "'i was having a dream', you say." => "'estaba soñando', dices.",
@@ -988,7 +1009,7 @@ fn in_spanish(text: &str) -> Option<&'static str> {
         "there is straw inside your sleeves." => "tienes paja dentro de las mangas.",
         "someone is sleeping next to you." => "alguien duerme a tu lado.",
         "don't wake them up this time." => "esta vez no le despiertes.",
-        "you fell asleep. so you are here." => "te dormiste. por eso estás aquí.",
+        "you fell asleep. so you are here." => "te has dormido. por eso estás aquí.",
         "the engine is still warm." => "el motor sigue caliente.",
         "your neck hurts. there is glass in your hair." => {
             "te duele el cuello. tienes cristales en el pelo."
@@ -1071,7 +1092,9 @@ mod tests {
     use crate::text::{LETTER, squares};
 
     /// what is written the same in every language, or is not for the player
-    const SAME: [&str; 16] = [
+    const SAME: [&str; 18] = [
+        "CARGO_PKG_VERSION",
+        "speed.txt",
         "NO",
         "the road dreams back",
         "THE ROAD DREAMS BACK",

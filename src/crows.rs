@@ -133,7 +133,7 @@ impl Crows {
                 let turn = (salted(beat, 350) - 0.5) * 0.9;
                 let nod = if salted(beat, 351) < 0.3 { -0.6 } else { 0.0 };
                 let turn = Basis::new(crow.heading + turn, nod);
-                screen.model(view, &self.folded.triangles, crow.at, &turn);
+                screen.model(view, &self.folded, crow.at, &turn);
                 continue;
             }
             let air = air.unwrap_or(0.0);
@@ -147,7 +147,7 @@ impl Crows {
             } else {
                 (air * 24.0 + crow.phase * 6.0).sin() * 0.95 + 0.15
             };
-            screen.model(view, &self.body.triangles, at, &turn);
+            screen.model(view, &self.body, at, &turn);
             for side in [-1.0, 1.0] {
                 let (sin, cos) = beat.sin_cos();
                 let wing = Basis {
@@ -156,7 +156,7 @@ impl Crows {
                     forward: turn.forward,
                 };
                 let shoulder = at + turn.apply(vec3(side * 0.04, 0.15, 0.03));
-                screen.model(view, &self.wing.triangles, shoulder, &wing);
+                screen.model(view, &self.wing, shoulder, &wing);
             }
         }
     }

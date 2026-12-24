@@ -1,5 +1,28 @@
 # Changes
 
+## 0.1.5
+
+### New
+
+- A speed test in the settings: a trip that nobody drives, always the same one, that measures how fast each land is drawn. The results are kept in `speed.txt`. It also starts with `the-road-dreams-back speed`.
+
+### Better
+
+- Drawing takes half the time or less, and a lot less on Windows, where starting threads for each picture was very slow. Now they are always the same ones.
+- The game doesn't stop anymore the first time that you look at some people, some giants or the shelves of a shop.
+- The pictures follow the screen, so turning the head is smoother. If a computer can't draw them all, it skips them regularly.
+- The mouse is read just before each picture.
+- Each side of the tape ends on its own after a while, and the music of the night comes back. The next time the other side plays.
+- What people say is written a bit slower.
+- The Spanish has been reviewed, with the words that are used in Spain.
+
+### Fixed
+
+- The arms of the scarecrows could be crossed, and the car went through all of them.
+- The cars planted in the ground pushed you from too far.
+- You could get in the car from far away.
+- The tree and the bed were pushed from too far, and they ended far away from the road. Now they stay next to it.
+
 ## 0.1.4
 
 ### New

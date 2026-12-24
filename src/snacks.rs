@@ -57,10 +57,9 @@ impl Print {
     }
 }
 
-/// they take longer than people, so it is also done before anyone sees a shop
 pub fn print_everything() {
     for print in PRINTS {
-        std::thread::spawn(move || print.label());
+        print.label();
     }
 }
 

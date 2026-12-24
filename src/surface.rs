@@ -1,4 +1,4 @@
-use crate::random::{noise, salted2, smooth};
+use crate::random::{floor, noise, salted2, smooth};
 use crate::vec3::Vec3;
 
 // what a surface is made of, it is the high half of the top byte of a color.
@@ -35,16 +35,15 @@ pub fn shade(color: u32, point: Vec3, normal: Vec3, pixel: f32) -> f32 {
     // a line of this size disappears little by little far away, or it would flicker
     let near = |size: f32| (1.5 - pixel / size).clamp(0.0, 1.0);
     // dark line at the start of each part, from 0 to 1
-    let line =
-        |t: f32, size: f32| ((t.rem_euclid(1.0) * size < 0.018_f32.max(pixel)) as i32) as f32;
+    let line = |t: f32, size: f32| (((t - floor(t)) * size < 0.018_f32.max(pixel)) as i32) as f32;
     let stains = noise(u * 0.9, v * 0.6, 150) * 0.6 + noise(u * 2.7, v * 1.9, 151) * 0.4;
 
     match texture {
         BRICK => {
-            let row = (v / 0.11).floor();
-            let along = u / 0.26 + row.rem_euclid(2.0) * 0.5;
+            let row = floor(v / 0.11);
+            let along = u / 0.26 + (row - floor(row / 2.0) * 2.0) * 0.5;
             let mortar = line(v / 0.11, 0.11).max(line(along, 0.26));
-            let brick = salted2(along.floor() as i32, row as i32, 152) * 0.3;
+            let brick = salted2(floor(along) as i32, row as i32, 152) * 0.3;
             1.05 - stains * 0.3 - (mortar * 0.4 + brick) * near(0.08)
         }
         PLASTER => {
@@ -54,13 +53,13 @@ pub fn shade(color: u32, point: Vec3, normal: Vec3, pixel: f32) -> f32 {
             1.12 - stains * 0.3 - bare - speck
         }
         BOARDS => {
-            let board = (u / 0.17).floor();
+            let board = floor(u / 0.17);
             let tone = salted2(board as i32, 0, 154) * 0.3;
             let grain = noise(u * 55.0, v * 3.0, 155) * 0.25;
             1.15 - tone - (grain + line(u / 0.17, 0.17) * 0.5) * near(0.06)
         }
         TILES => {
-            let (column, row) = ((u / 0.4).floor() as i32, (v / 0.4).floor() as i32);
+            let (column, row) = (floor(u / 0.4) as i32, floor(v / 0.4) as i32);
             let check = if (column + row).rem_euclid(2) == 0 {
                 0.0
             } else {
@@ -82,7 +81,7 @@ pub fn shade(color: u32, point: Vec3, normal: Vec3, pixel: f32) -> f32 {
         _ => {
             let speck = noise(u * 21.0, v * 21.0, 159) * 0.18 * near(0.05);
             // poured in squares, some of them are newer
-            let (column, row) = ((u / 2.6).floor() as i32, (v / 2.6).floor() as i32);
+            let (column, row) = (floor(u / 2.6) as i32, floor(v / 2.6) as i32);
             let square = salted2(column, row, 160) * 0.12;
             let joint = line(u / 2.6, 2.6).max(line(v / 2.6, 2.6)) * 0.3 * near(0.08);
             1.08 - stains * 0.12 - square - speck * 0.6 - joint

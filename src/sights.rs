@@ -109,7 +109,7 @@ impl Piece {
                 Basis::new((time * fast * 0.3).sin() * 0.4, 0.0)
             }
         };
-        screen.model(view, &self.model.triangles, at, &self.turn.turn(&moved));
+        screen.model(view, &self.model, at, &self.turn.turn(&moved));
     }
 }
 
@@ -491,12 +491,12 @@ impl Sights {
     pub fn draw(&self, screen: &mut Screen, view: &View, time: f32) {
         for sight in &self.near {
             let turn = Basis::new(0.0, 0.0);
-            screen.model(view, &sight.model.triangles, sight.at, &turn);
+            screen.model(view, &sight.model, sight.at, &turn);
             for piece in &sight.pieces {
                 piece.draw(screen, view, sight.at, time);
             }
             for thing in &sight.things {
-                screen.model(view, &thing.model.triangles, thing.at, &turn);
+                screen.model(view, &thing.model, thing.at, &turn);
             }
             for figure in &sight.figures {
                 figure.draw(screen, view);
@@ -1042,7 +1042,10 @@ impl Sight {
                     let at = vec3(own(390) * 1.5, 1.3, i as f32 * 3.6 - 3.6);
                     let down = Basis::new(own(391) * 1.2, -1.32 + own(392) * 0.3);
                     model.add(&crate::car::outside(color), at, &down);
-                    walls.push(square(at.x, at.z, 2.7));
+                    for lean in [-0.45, 0.45] {
+                        let part = at + Basis::new(own(391) * 1.2, 0.0).forward * lean;
+                        walls.extend(row(part - down.right * 0.4, part + down.right * 0.4, 1.7));
+                    }
                 }
                 things.push(look(
                     vec3(-side * 1.0, 1.4, -1.5),

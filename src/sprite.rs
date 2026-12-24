@@ -53,8 +53,13 @@ impl Sprite {
 pub trait Shape: Fn(f32, f32) -> f32 {}
 impl<T: Fn(f32, f32) -> f32> Shape for T {}
 
+/// the same as hypot, that one takes much longer to be right in the last digit
+pub fn long(x: f32, y: f32) -> f32 {
+    (x * x + y * y).sqrt()
+}
+
 pub fn oval(x: f32, y: f32, wide: f32, high: f32) -> impl Shape {
-    move |px, py| (((px - x) / wide).hypot((py - y) / high) - 1.0) * wide.min(high)
+    move |px, py| (long((px - x) / wide, (py - y) / high) - 1.0) * wide.min(high)
 }
 
 /// a line that goes through some points, each one has its own thickness
@@ -65,7 +70,7 @@ pub fn limb<const N: usize>(points: [(f32, f32, f32); N]) -> impl Shape {
             let (dx, dy) = (bx - ax, by - ay);
             let t = ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy).max(1e-9);
             let t = t.clamp(0.0, 1.0);
-            let gap = (px - ax - dx * t).hypot(py - ay - dy * t);
+            let gap = long(px - ax - dx * t, py - ay - dy * t);
             best.min(gap - ar - (br - ar) * t)
         })
     }
@@ -106,7 +111,7 @@ pub fn polygon<const N: usize>(points: [(f32, f32); N]) -> impl Shape {
             let (dx, dy) = (bx - ax, by - ay);
             let t = ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy);
             let t = t.clamp(0.0, 1.0);
-            best = best.min((px - ax - dx * t).hypot(py - ay - dy * t));
+            best = best.min(long(px - ax - dx * t, py - ay - dy * t));
             if (ay > py) != (by > py) && px < ax + (py - ay) / dy * dx {
                 inside = !inside;
             }
@@ -140,6 +145,40 @@ pub fn plain(_: f32, _: f32) -> f32 {
     0.0
 }
 
+/// side of the squares that are looked at before their pixels, in pixels
+const TILE: usize = 8;
+/// a shape can say that it is a bit further than it is, this many times at most
+const LIAR: f32 = 3.0;
+
+/// call each with the column and the row of the pixels that could be closer than soft to a shape,
+/// far gives the distance of a pixel. Most shapes are small and the drawings are big
+pub fn near_shape(
+    (width, height): (usize, usize),
+    far: impl Fn(f32, f32) -> f32,
+    soft: f32,
+    dots: f32,
+    mut each: impl FnMut(usize, usize),
+) {
+    let limit = soft + LIAR * (TILE as f32 / 2.0 + 1.0) / dots;
+    for top in (0..height).step_by(TILE) {
+        for left in (0..width).step_by(TILE) {
+            let (right, bottom) = ((left + TILE).min(width), (top + TILE).min(height));
+            let (x, y) = ([left, right - 1], [top, bottom - 1]);
+            let corners = [(x[0], y[0]), (x[1], y[0]), (x[0], y[1]), (x[1], y[1])];
+            let middle = ((left + right) / 2, (top + bottom) / 2);
+            let mut points = corners.into_iter().chain([middle]);
+            if points.all(|(x, y)| far(x as f32, y as f32) > limit) {
+                continue;
+            }
+            for y in top..bottom {
+                for x in left..right {
+                    each(x, y);
+                }
+            }
+        }
+    }
+}
+
 /// where a sprite is painted, in meters, one shape over another
 pub struct Canvas {
     sprite: Sprite,
@@ -165,14 +204,27 @@ impl Canvas {
         }
     }
 
-    fn each(&mut self, mut change: impl FnMut(f32, f32, &mut u32)) {
+    fn each(&mut self, shape: &impl Shape, mut change: impl FnMut(f32, f32, &mut u32)) {
         let sprite = &mut self.sprite;
-        for (i, pixel) in sprite.pixels.iter_mut().enumerate() {
-            let (column, row) = (i % sprite.width, sprite.height - 1 - i / sprite.width);
-            let x = (column as f32 + 0.5 - sprite.origin.0) / sprite.dots;
-            let y = (row as f32 + 0.5 - sprite.origin.1) / sprite.dots - self.lift;
-            change(x, y, pixel);
-        }
+        let (size, dots, origin, lift) = (
+            (sprite.width, sprite.height),
+            sprite.dots,
+            sprite.origin,
+            self.lift,
+        );
+        let point = |column: f32, row: f32| {
+            let row = size.1 as f32 - 1.0 - row;
+            let x = (column + 0.5 - origin.0) / dots;
+            (x, (row + 0.5 - origin.1) / dots - lift)
+        };
+        let far = |column, row| {
+            let (x, y) = point(column, row);
+            shape(x, y)
+        };
+        near_shape(size, far, 0.0, dots, |column, row| {
+            let (x, y) = point(column as f32, row as f32);
+            change(x, y, &mut sprite.pixels[row * size.0 + column]);
+        });
     }
 
     /// paint a shape with volume, round is how far from the edge it stops curving, in meters
@@ -187,7 +239,7 @@ impl Canvas {
     ) {
         let dots = self.sprite.dots;
         let (base, shadow) = (split(color), split(SHADOW));
-        self.each(|x, y, pixel| {
+        self.each(&shape, |x, y, pixel| {
             let depth = -shape(x, y);
             if depth <= 0.0 {
                 return;
@@ -214,7 +266,7 @@ impl Canvas {
 
     /// darken or lighten what is already painted, soft goes from the edge to the inside
     pub fn shade(&mut self, shape: impl Shape, soft: f32, amount: f32) {
-        self.each(|x, y, pixel| {
+        self.each(&shape, |x, y, pixel| {
             let depth = -shape(x, y);
             if *pixel != 0 && depth > 0.0 {
                 let t = (depth / soft.max(1e-6)).min(1.0);
@@ -227,7 +279,7 @@ impl Canvas {
     pub fn ink(&mut self, shape: impl Shape, color: u32) {
         // smaller than a pixel it would be lost
         let least = 0.45 / self.sprite.dots;
-        self.each(|x, y, pixel| {
+        self.each(&shape, |x, y, pixel| {
             if *pixel != 0 && shape(x, y) < least {
                 *pixel = color.max(1);
             }

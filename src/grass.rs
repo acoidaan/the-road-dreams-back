@@ -1,3 +1,4 @@
+use crate::around::Around;
 use crate::biome::{Biome, biome};
 use crate::camera::View;
 use crate::ground::{ground_height, wetness};
@@ -16,31 +17,62 @@ const CELLS: i32 = 19;
 const CLEAR: f32 = 3.3;
 const VARIANTS: usize = 4;
 
+/// from here on the thin ones have less leaves, but wider, in meters
+const FAR: f32 = 9.0;
+
+/// something that grows in a square
+#[derive(Clone, Copy)]
+struct Plant {
+    at: Vec3,
+    model: usize,
+    size: f32,
+}
+
 /// small things on the ground, only around the eyes
 pub struct Grass {
     /// some different ones for each biome, in the order of the biomes
     models: Vec<Model>,
+    /// the same ones for when they are far
+    far: Vec<Model>,
+    /// how far each one gets from its foot
+    reach: Vec<f32>,
+    around: Around<Option<Plant>>,
 }
 
 impl Grass {
     pub fn new() -> Grass {
         let kinds = [weeds, wheat, reeds, bones, stumps, snow, flower];
-        let models = kinds
+        let models: Vec<Model> = kinds
             .iter()
             .flat_map(|kind| (0..VARIANTS).map(move |i| kind(i as i32)))
             .collect();
-        Grass { models }
+        let mut far = models.clone();
+        for i in 0..VARIANTS {
+            far[Biome::Fields as usize * VARIANTS + i] = stalks(i as i32, 9, 2.1);
+        }
+        Grass {
+            reach: models.iter().map(Model::reach).collect(),
+            models,
+            far,
+            around: Around::new(CELLS, None),
+        }
+    }
+
+    pub fn follow(&mut self, eye: Vec3) {
+        let square = |x: f32| (x / CELL).floor() as i32;
+        self.around.follow(square(eye.x), square(eye.z), plant);
     }
 
     /// time moves them with the wind
     /// clear says where nothing grows: some points, and how much space they need
     pub fn draw(&self, screen: &mut Screen, view: &View, time: f32, clear: &[(Vec3, f32)]) {
-        let column = (view.eye.x / CELL).floor() as i32;
-        let row = (view.eye.z / CELL).floor() as i32;
-        for (dx, dz) in (-CELLS..=CELLS).flat_map(|x| (-CELLS..=CELLS).map(move |z| (x, z))) {
-            let Some((at, model, size)) = plant(column + dx, row + dz) else {
+        for &Plant { at, model, size } in self.around.iter().flatten() {
+            let gap = at - view.eye;
+            let away = (gap.x * gap.x + gap.z * gap.z).sqrt();
+            let far = away / (CELL * CELLS as f32);
+            if far > 1.0 || !screen.sees(view, at, self.reach[model] * size * 1.2) {
                 continue;
-            };
+            }
             // the edge of the space is not a perfect circle
             let edge = size * 1.4;
             let cut = |&(point, space): &(Vec3, f32)| {
@@ -49,14 +81,9 @@ impl Grass {
             if clear.iter().any(cut) {
                 continue;
             }
-            let gap = at - view.eye;
-            let far = gap.x.hypot(gap.z) / (CELL * CELLS as f32);
-            if far > 1.0 || gap.dot(view.basis.forward) < -1.0 {
-                continue;
-            }
             // they come out of the ground instead of appearing
             // and they lie down where you are, instead of covering the eyes
-            let clear = ((gap.x.hypot(gap.z) - 0.7) / 1.3).clamp(0.12, 1.0);
+            let clear = ((away - 0.7) / 1.3).clamp(0.12, 1.0);
             let size = size * ((1.0 - far) * 4.0).min(1.0);
             // bones, stumps and ice don't follow the wind
             let stiff = (3..6).contains(&(model / VARIANTS));
@@ -68,13 +95,13 @@ impl Grass {
                 up: vec3(sway, clear, sway * 0.4) * size,
                 forward: turn.forward * size,
             };
-            screen.model(view, &self.models[model].triangles, at, &sized);
+            let models = if away > FAR { &self.far } else { &self.models };
+            screen.model(view, &models[model], at, &sized);
         }
     }
 }
 
-/// what grows in a square: where, which model, and its size
-fn plant(column: i32, row: i32) -> Option<(Vec3, usize, f32)> {
+fn plant(column: i32, row: i32) -> Option<Plant> {
     let random = |salt| salted2(column, row, salt);
     let x = (column as f32 + random(180)) * CELL;
     let z = (row as f32 + random(181)) * CELL;
@@ -108,7 +135,7 @@ fn plant(column: i32, row: i32) -> Option<(Vec3, usize, f32)> {
     let at = vec3(x, ground_height(x, z) - 0.03, z);
     let tall = land == Biome::Bloom && random(186) < 0.12;
     let size = (0.75 + random(185) * 0.6) * if tall { 1.6 } else { 1.0 };
-    Some((at, model, size))
+    Some(Plant { at, model, size })
 }
 
 /// a thin leaf that bends, two triangles
@@ -137,22 +164,32 @@ fn weeds(variant: i32) -> Model {
 }
 
 fn wheat(variant: i32) -> Model {
+    stalks(variant, 22, 1.0)
+}
+
+fn stalks(variant: i32, count: i32, wide: f32) -> Model {
     let mut model = Model::default();
-    for i in 0..22 {
+    for i in 0..count {
         let random = |salt| salted2(i, variant, salt) - 0.5;
         let foot = vec3(random(195) * 1.6, 0.0, random(196) * 1.6);
         let high = 1.15 + random(197) * 0.35;
         let tip = foot + vec3(random(198) * 0.3, high, random(199) * 0.3);
-        leaf(&mut model, foot, tip, 0.022, 0x00806030);
+        leaf(&mut model, foot, tip, 0.022 * wide, 0x00806030);
         // a dry leaf that falls to one side
         let knee = foot.lerp(tip, 0.35 + random(218) * 0.4);
         let end = knee + vec3(random(216) * 0.5, 0.06, random(217) * 0.5);
-        leaf(&mut model, knee, end, 0.025, 0x00705428);
+        leaf(&mut model, knee, end, 0.025 * wide, 0x00705428);
         // the ear bends with its own weight
         let ear = tip + vec3(random(198) * 0.16, 0.15, random(199) * 0.16);
-        leaf(&mut model, tip, ear, 0.034, 0x00B08840);
+        leaf(&mut model, tip, ear, 0.034 * wide, 0x00B08840);
         let whisker = ear + (ear - tip) * 0.7;
-        leaf(&mut model, tip.lerp(ear, 0.4), whisker, 0.012, 0x00C8A050);
+        leaf(
+            &mut model,
+            tip.lerp(ear, 0.4),
+            whisker,
+            0.012 * wide,
+            0x00C8A050,
+        );
     }
     model
 }
@@ -312,7 +349,7 @@ mod tests {
         let mut count = [0; COUNT];
         for row in 0..2700 {
             for column in -14..14 {
-                if let Some((at, model, _)) = plant(column, row) {
+                if let Some(Plant { at, model, .. }) = plant(column, row) {
                     assert!((at.x - road_center(at.z)).abs() >= CLEAR);
                     count[model / VARIANTS] += 1;
                 }

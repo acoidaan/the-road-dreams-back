@@ -57,6 +57,8 @@ Every trip is different. The game prints its number when it starts, and `cargo r
 
 The endings you have reached are kept in `~/.local/share/the-road-dreams-back/dreams.txt`, or in `%APPDATA%\the-road-dreams-back\dreams.txt` on Windows. What you remember is next to it, in `memory.txt`. Delete both files, or choose new game, to dream for the first time again. The settings are there too, in `settings.txt`.
 
+To know how fast it goes in a computer, choose the speed test in the settings, or run `cargo run --release -- speed`. It takes less than a minute, and the results are added to `speed.txt`, in the same folder.
+
 | System | What it needs before |
 |---|---|
 | Ubuntu, Debian | `sudo apt install build-essential pkg-config libasound2-dev` |
@@ -78,7 +80,7 @@ It is played and tested on Linux. The version for Windows has only been opened w
 | `1` `2` | answer a question | same |
 | `F1` | testing menu: go anywhere, make anything happen | same |
 | `F11` | full screen | full screen |
-| `Esc` | settings: volume, mouse speed, language, the controls and leaving, the game waits | same |
+| `Esc` | settings: volume, mouse speed, language, a speed test, the controls and leaving, the game waits | same |
 
 ## Inspirations
 

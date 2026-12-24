@@ -1,8 +1,9 @@
+use crate::around::Around;
 use crate::barriers::TREE_AT;
 use crate::biome::{Biome, blend};
 use crate::camera::View;
 use crate::color::split;
-use crate::random::{noise, salted, smooth};
+use crate::random::{floor, noise, salted, smooth};
 use crate::road::{PLACE_EVERY, ROAD_HALF_WIDTH, STRETCH, road_center, road_height};
 use crate::triangles::{GROUND, Screen, Triangle};
 use crate::vec3::{Vec3, vec3};
@@ -34,6 +35,8 @@ const EDGE: u32 = 0x009A96A0;
 const CELL: f32 = 4.0;
 /// how many squares are drawn to each side of the eyes
 const CELLS: i32 = 34;
+/// how long is a piece of the trip with the same colors, in meters
+const SLICE: f32 = 0.5;
 /// how high the hills outside the road are, in meters
 const HILLS: f32 = 9.0;
 /// distance from the road where the hills start, and where they are complete, in meters
@@ -88,59 +91,134 @@ pub fn ground_height(x: f32, z: f32) -> f32 {
     }
 }
 
-/// draw the ground around the eyes, only its shape
-pub fn draw(screen: &mut Screen, view: &View) {
-    let center_column = (view.eye.x / CELL).floor() as i32;
-    let center_row = (view.eye.z / CELL).floor() as i32;
-    let size = (CELLS * 2 + 1) as usize;
+/// the shape of the ground around the eyes, its corners
+pub struct Ground(Around<Vec3>);
 
-    let corners: Vec<Vec3> = (0..size * size)
-        .map(|i| {
-            let column = center_column - CELLS + (i % size) as i32;
-            let row = center_row - CELLS + (i / size) as i32;
+impl Ground {
+    pub fn new() -> Ground {
+        Ground(Around::new(CELLS, Vec3::default()))
+    }
+
+    pub fn follow(&mut self, eye: Vec3) {
+        let square = |x: f32| (x / CELL).floor() as i32;
+        self.0.follow(square(eye.x), square(eye.z), |column, row| {
             let height = corner_height(column, row);
             vec3(column as f32 * CELL, height, row as f32 * CELL)
-        })
-        .collect();
+        });
+    }
 
-    for row in 0..size - 1 {
-        for column in 0..size - 1 {
-            let i = row * size + column;
-            let (a, b) = (corners[i], corners[i + 1]);
-            let (c, d) = (corners[i + size + 1], corners[i + size]);
-            // skip the squares behind the eyes
-            let behind = |p: Vec3| (p - view.eye).dot(view.basis.forward) < 0.0;
-            if behind(a) && behind(b) && behind(c) && behind(d) {
+    /// draw it, only its shape
+    pub fn draw(&self, screen: &mut Screen, view: &View) {
+        for (ahead, right) in (-CELLS..CELLS).flat_map(|z| (-CELLS..CELLS).map(move |x| (z, x))) {
+            let corner = |dx, dz| *self.0.at(right + dx, ahead + dz);
+            let [a, b, c, d] = [corner(0, 0), corner(1, 0), corner(1, 1), corner(0, 1)];
+            // skip the squares that can't be seen
+            let radius = (a - c).length().max((b - d).length()) * 0.75;
+            if !screen.sees(view, a.lerp(c, 0.5), radius) {
                 continue;
             }
-            for [p, q, s] in [[a, b, c], [a, c, d]] {
-                let triangle = Triangle {
-                    corners: [p, q, s],
-                    normals: [(q - p).cross(s - p); 3],
-                    color: GROUND,
-                };
-                screen.triangle(view, &triangle);
-            }
+            let square = [[a, b, c], [a, c, d]].map(|[p, q, s]| Triangle {
+                corners: [p, q, s],
+                normals: [(q - p).cross(s - p); 3],
+                color: GROUND,
+            });
+            screen.triangles(view, square);
         }
+    }
+}
+
+/// what changes along the trip but not to the sides
+#[derive(Clone, Copy)]
+struct Slice {
+    center: f32,
+    /// the two colors of the ground
+    dark: Vec3,
+    light: Vec3,
+    /// how much of it is a field, how much a marsh, and how much rain the road has kept
+    rows: f32,
+    marsh: f32,
+    rain: f32,
+}
+
+impl Slice {
+    fn new(z: f32) -> Slice {
+        let blend = blend(z);
+        Slice {
+            center: road_center(z),
+            dark: blend.color(|land| colors(land)[0]),
+            light: blend.color(|land| colors(land)[1]),
+            rows: blend.mix(|land| (land == Biome::Fields) as i32 as f32),
+            marsh: blend.mix(|land| (land == Biome::Marsh) as i32 as f32),
+            rain: blend.mix(|land| match land {
+                Biome::Woods => 0.36,
+                Biome::Marsh => 0.52,
+                Biome::Wires => 0.3,
+                _ => 0.0,
+            }),
+        }
+    }
+}
+
+/// the slices around the eyes, thousands of pixels ask for the same ones
+pub struct Strip {
+    /// number of the first one, they are SLICE meters apart
+    first: i32,
+    slices: Vec<Slice>,
+}
+
+impl Strip {
+    pub fn new(eye: f32) -> Strip {
+        let far = ((CELLS + 1) as f32 * CELL / SLICE) as i32;
+        let first = floor(eye / SLICE) as i32 - far;
+        Strip {
+            first,
+            slices: (first..first + far * 2)
+                .map(|i| Slice::new(i as f32 * SLICE))
+                .collect(),
+        }
+    }
+
+    fn at(&self, z: f32) -> Slice {
+        let at = floor(z / SLICE);
+        let i = at as i32 - self.first;
+        let two = usize::try_from(i)
+            .ok()
+            .and_then(|i| self.slices.get(i..i + 2));
+        let Some([a, b]) = two else {
+            return Slice::new(z);
+        };
+        let center = a.center + (b.center - a.center) * (z / SLICE - at);
+        Slice { center, ..*a }
+    }
+
+    /// color of a point of the ground and how much water it has, from 0 to 1. Pixel is how many
+    /// meters a pixel takes there
+    pub fn look(&self, point: Vec3, pixel: f32, strange: f32) -> (Vec3, f32) {
+        let slice = self.at(point.z);
+        (
+            color(point, pixel, strange, &slice),
+            water(point.x, point.z, &slice),
+        )
     }
 }
 
 /// how much water there is on the ground, from 0 to 1, the road has puddles
 pub fn wetness(x: f32, z: f32) -> f32 {
-    let side = (x - road_center(z)).abs();
-    let blend = blend(z);
+    water(x, z, &Slice::new(z))
+}
+
+fn water(x: f32, z: f32, slice: &Slice) -> f32 {
+    let side = (x - slice.center).abs();
     if side < ROAD_HALF_WIDTH {
-        let rain = blend.mix(|land| match land {
-            Biome::Woods => 0.36,
-            Biome::Marsh => 0.52,
-            Biome::Wires => 0.3,
-            _ => 0.0,
-        });
+        let rain = slice.rain;
+        if rain <= 0.0 {
+            return 0.0;
+        }
         // long puddles, where the wheels have sunk the road
         let puddle = noise(x * 0.9, z * 0.16, 27) * 0.7 + noise(x * 2.3, z * 0.5, 28) * 0.3;
         return smooth((puddle - 1.0 + rain) * 9.0) * 0.75;
     }
-    let marsh = blend.mix(|land| (land == Biome::Marsh) as i32 as f32);
+    let marsh = slice.marsh;
     if marsh <= 0.0 {
         return 0.0;
     }
@@ -159,15 +237,14 @@ pub fn is_deep(x: f32, z: f32) -> bool {
     (x - road_center(z)).abs() > ROAD_HALF_WIDTH && wetness(x, z) > 0.5
 }
 
-/// color of a point of the ground, pixel is how many meters a pixel takes there
-pub fn color(point: Vec3, pixel: f32, strange: f32) -> Vec3 {
-    let side = point.x - road_center(point.z);
+fn color(point: Vec3, pixel: f32, strange: f32, slice: &Slice) -> Vec3 {
+    let side = point.x - slice.center;
     let across = side.abs();
 
     if across < ROAD_HALF_WIDTH {
         // at least one pixel wide, so the line doesn't break far away
         let edge = pixel.clamp(EDGE_WIDTH, EDGE_MAX_WIDTH);
-        let dash = (point.z / DASH).floor() as i32;
+        let dash = floor(point.z / DASH) as i32;
 
         // the dashes forget where the middle is as the trip gets stranger
         let lost = (salted(dash, 22) - 0.5) * 2.2 * smooth((strange - 0.45) * 2.0);
@@ -193,13 +270,11 @@ pub fn color(point: Vec3, pixel: f32, strange: f32) -> Vec3 {
         + noise(point.x * 3.1, point.z * 3.1, 26) * 0.4;
     // the gravel next to the road is lighter
     let gravel = smooth(1.0 - (across - ROAD_HALF_WIDTH) / 1.4) * 0.5;
-    let blend = blend(point.z);
-    let dark = blend.color(|land| colors(land)[0]);
-    let light = blend.color(|land| colors(land)[1]);
     // the rows where the wheat was planted
-    let rows = blend.mix(|land| (land == Biome::Fields) as i32 as f32);
-    let furrow = (side * 4.2).sin() * 0.3 * rows * (1.0 - pixel).max(0.0);
-    dark.lerp(light, (grass + gravel + furrow).clamp(0.0, 1.0))
+    let furrow = (side * 4.2).sin() * 0.3 * slice.rows * (1.0 - pixel).max(0.0);
+    slice
+        .dark
+        .lerp(slice.light, (grass + gravel + furrow).clamp(0.0, 1.0))
 }
 
 #[cfg(test)]

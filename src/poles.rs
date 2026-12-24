@@ -66,7 +66,7 @@ impl Poles {
             let Some((at, turn)) = pole(index) else {
                 continue;
             };
-            screen.model(view, &self.model.triangles, at, &turn);
+            screen.model(view, &self.model, at, &turn);
 
             // the wires hang to the next one
             let Some((next, next_turn)) = pole(index + 1) else {
@@ -85,7 +85,7 @@ impl Poles {
                     wire.stick(a, b, (thick(a), thick(b)), 3, WIRE);
                 }
                 let still = Basis::new(0.0, 0.0);
-                screen.model(view, &wire.triangles, Vec3::default(), &still);
+                screen.model(view, &wire, Vec3::default(), &still);
             }
         }
     }

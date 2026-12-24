@@ -18,9 +18,9 @@ const KEYS: [(&str, &str); 9] = [
 /// each one in its own words
 pub(super) const LANGUAGES: [&str; 2] = ["ENGLISH", "ESPAÑOL"];
 /// where the second column starts, in pixels
-const COLUMN: usize = 20 + LETTER * 10;
-/// the volume, the mouse, the language and the way out
-const LINES: usize = 4;
+const COLUMN: usize = 20 + LETTER * 13;
+/// the volume, the mouse, the language, the speed test and the way out
+const LINES: usize = 5;
 
 impl Game {
     pub(super) fn is_paused(&self) -> bool {
@@ -60,6 +60,10 @@ impl Game {
             return true;
         }
         let line = *line;
+        if line == LINES - 2 {
+            self.test = pressed(KeyCode::Enter, KeyCode::KeyE);
+            return true;
+        }
         self.change_setting(line, input);
         true
     }
@@ -113,16 +117,17 @@ impl Game {
         line("SETTINGS", "", TITLE);
         let values = [
             ("VOLUME", self.settings.volume.to_string()),
-            ("MOUSE", self.settings.mouse.to_string()),
+            ("MOUSE SPEED", self.settings.mouse.to_string()),
             ("LANGUAGE", LANGUAGES[self.settings.spanish as usize].into()),
         ];
         for (i, (name, value)) in values.into_iter().enumerate() {
             let color = if i == chosen { TEXT } else { SOFT };
             line(name, &format!("< {value} >"), color);
         }
-        let color = if chosen == LINES - 1 { TEXT } else { SOFT };
-        line("LEAVE", "[E]  WHAT YOU REMEMBER IS KEPT", color);
-        self.write_keys(pixels, 7);
+        let color = |own: usize| if chosen == own { TEXT } else { SOFT };
+        line("SPEED TEST", "[E]  LESS THAN A MINUTE", color(LINES - 2));
+        line("LEAVE", "[E]  WHAT YOU REMEMBER IS KEPT", color(LINES - 1));
+        self.write_keys(pixels, 8);
         write(pixels, self.width, (8, (2 + chosen) * LINE), ">", TEXT);
         true
     }

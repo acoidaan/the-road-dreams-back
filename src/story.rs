@@ -3,13 +3,13 @@ use crate::spanish::said;
 use std::collections::VecDeque;
 
 /// letters that appear per second
-const TYPING: f32 = 42.0;
+const TYPING: f32 = 36.0;
 /// how long a finished line stays, in seconds
-const STAY: f32 = 1.1;
+const STAY: f32 = 1.3;
 /// a complete line can't be skipped before this, in seconds
 const READ: f32 = 0.35;
 /// more for each letter
-const STAY_LETTER: f32 = 0.03;
+const STAY_LETTER: f32 = 0.035;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Ending {

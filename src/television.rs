@@ -146,7 +146,7 @@ impl Television {
             let middle = vec3(0.0, 0.0, 0.025);
             glass.triangle([middle, corners[i], corners[(i + 1) % 8]], color);
         }
-        screen.model(view, &glass.triangles, self.at, &self.turn);
+        screen.model(view, &glass, self.at, &self.turn);
 
         let picture = match channel {
             Channel::Someone => {

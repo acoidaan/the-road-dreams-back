@@ -1,3 +1,4 @@
+use crate::around::Around;
 use crate::barriers::TREE_AT;
 use crate::biome::{Biome, biome};
 use crate::camera::View;
@@ -41,6 +42,7 @@ enum Kind {
 }
 const KINDS: [Kind; 4] = [Kind::Bare, Kind::Reaching, Kind::Hand, Kind::Hanging];
 
+#[derive(Clone, Copy)]
 struct Tree {
     at: Vec3,
     model: usize,
@@ -54,6 +56,13 @@ impl Tree {
         let hand = KINDS[self.model / VARIANTS] == Kind::Hand;
         self.size * if hand { 0.06 } else { 0.035 }
     }
+
+    /// something else needs its place
+    fn is_cut(&self, clear: &[(Vec3, f32)]) -> bool {
+        clear.iter().any(|&(point, space)| {
+            (point.x - self.at.x).hypot(point.z - self.at.z) < space + 0.5 + self.thick()
+        })
+    }
 }
 
 /// all the trees, only a few are really grown and they are repeated turned and resized
@@ -63,6 +72,7 @@ pub struct Forest {
     reach: Vec<f32>,
     /// the same ones with less detail, from far away nobody sees the nails
     far: Vec<Model>,
+    around: Around<Option<Tree>>,
 }
 
 impl Forest {
@@ -74,24 +84,27 @@ impl Forest {
                 .collect()
         };
         let models = all(false);
-        let corners = |model: &Model| {
-            let all = model.triangles.iter().flat_map(|triangle| triangle.corners);
-            all.map(|corner| corner.length()).fold(0.0, f32::max)
-        };
         Forest {
-            reach: models.iter().map(corners).collect(),
+            reach: models.iter().map(Model::reach).collect(),
             models,
             far: all(true),
+            around: Around::new(CELLS, None),
         }
+    }
+
+    pub fn follow(&mut self, eye: Vec3) {
+        let square = |x: f32| (x / CELL).floor() as i32;
+        self.around.follow(square(eye.x), square(eye.z), tree_in);
     }
 
     /// clear says where nothing grows: some points, and how much space they need.
     /// half is 0 or 1, each one draws every other tree
     pub fn draw(&self, screen: &mut Screen, view: &View, clear: &[(Vec3, f32)], half: usize) {
         let mut count = 0;
-        for_each_near(view.eye.x, view.eye.z, CELLS, clear, |tree| {
-            if !screen.sees(view, tree.at, self.reach[tree.model] * tree.size) {
-                return;
+        for tree in self.around.iter().flatten() {
+            let seen = screen.sees(view, tree.at, self.reach[tree.model] * tree.size);
+            if !seen || tree.is_cut(clear) {
+                continue;
             }
             count += 1;
             if count % 2 == half {
@@ -103,9 +116,9 @@ impl Forest {
                 };
                 let far = (tree.at - view.eye).length() > tree.size * 6.0;
                 let models = if far { &self.far } else { &self.models };
-                screen.closed_model(view, &models[tree.model].triangles, tree.at, &sized);
+                screen.closed_model(view, &models[tree.model], tree.at, &sized);
             }
-        });
+        }
     }
 }
 
@@ -145,10 +158,7 @@ fn for_each_near(x: f32, z: f32, cells: i32, clear: &[(Vec3, f32)], mut each: im
             let Some(tree) = tree_in(column, row) else {
                 continue;
             };
-            let cut = |&(point, space): &(Vec3, f32)| {
-                (point.x - tree.at.x).hypot(point.z - tree.at.z) < space + 0.5 + tree.thick()
-            };
-            if !clear.iter().any(cut) {
+            if !tree.is_cut(clear) {
                 each(tree);
             }
         }

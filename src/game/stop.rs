@@ -315,7 +315,7 @@ impl Game {
             let (at, _, d) = paper_of(place, page);
             stop.page == page || (stop.eyes.0 - at).length() < d * 3.0
         };
-        let focal = self.screen.focal;
+        let focal = self.screens[0].focal;
         let mut write = |page: Page, lines: &[(String, u32)], size: (f32, f32), color: u32| {
             let (at, turn, d) = paper_of(place, page);
             things.add(
@@ -357,7 +357,7 @@ impl Game {
                 plain("LINE 23", FADED),
                 plain("", INK),
                 pick(0, value("VOLUME", self.settings.volume), INK),
-                pick(1, value("MOUSE", self.settings.mouse), INK),
+                pick(1, value("MOUSE SPEED", self.settings.mouse), INK),
                 pick(2, said("CONTROLS").to_string(), INK),
                 plain("", INK),
                 plain("4:12", FADED),

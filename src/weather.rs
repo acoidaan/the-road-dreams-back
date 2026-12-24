@@ -64,6 +64,6 @@ pub fn draw(screen: &mut Screen, view: &View, time: f32, covered: impl Fn(f32, f
             flakes.triangle([at - right, at + right, at - up], color);
         }
         let still = Basis::new(0.0, 0.0);
-        screen.model(view, &flakes.triangles, Vec3::default(), &still);
+        screen.model(view, &flakes, Vec3::default(), &still);
     }
 }

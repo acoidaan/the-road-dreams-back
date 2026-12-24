@@ -6,6 +6,7 @@ mod pause;
 mod pocket;
 mod radio;
 mod scenes;
+pub mod speed;
 mod stop;
 mod tale;
 mod yourself;
@@ -15,11 +16,12 @@ use crate::biome::{Biome, biome, blend};
 use crate::camera::{Camera, View};
 use crate::car::{self, Car};
 use crate::cast::{self, Figure, Who};
+use crate::crew;
 use crate::crows::Crows;
 use crate::dreams::Kept;
 use crate::furniture;
 use crate::grass::Grass;
-use crate::ground;
+use crate::ground::{self, Ground};
 use crate::input::Input;
 use crate::light::{Light, resolve};
 use crate::matches::{Matches, Moment, Phase, Side};
@@ -53,8 +55,8 @@ use debug::Menu;
 use night::Night;
 use scenes::*;
 use std::f32::consts::{PI, TAU};
-use std::sync::Arc;
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 use stop::Stop;
 use tale::Room;
 use winit::keyboard::KeyCode;
@@ -63,10 +65,12 @@ use winit::keyboard::KeyCode;
 const ZOOM: f32 = 1.6;
 /// size of the picture inside the mirror, in pixels
 const MIRROR_SIZE: (usize, usize) = (112, 44);
+/// more threads than these don't find anything to draw
+const MOST_SCREENS: usize = 4;
 /// how far things can be used, in meters
 const REACH: f32 = 2.3;
-/// the same for something big that moves away while you push it
-const PUSH_REACH: f32 = 3.0;
+/// the same for something big, that you touch with the hands
+const PUSH_REACH: f32 = 1.7;
 const PHONE_REACH: f32 = 1.35;
 /// from this close a shop has all its colors, in meters
 const SHOP_COLORS: f32 = 70.0;
@@ -118,8 +122,9 @@ fn reach(visit: i32) -> f32 {
 pub struct Game {
     width: usize,
     height: usize,
-    screen: Screen,
-    mirror: Screen,
+    /// one for each thread that draws, the first one ends with everything
+    screens: Vec<Screen>,
+    mirrors: Vec<Screen>,
     mirror_pixels: Vec<u32>,
     palette: Palette,
     sound: Arc<Shared>,
@@ -168,6 +173,11 @@ pub struct Game {
     on_phone: bool,
     /// 0 is the radio, 1 and 2 are the sides of the tape
     cassette: u32,
+    /// how much is left of this side, in seconds, and the one that comes after
+    tape_left: f32,
+    next_side: u32,
+    /// the speed test has been chosen
+    test: bool,
     /// what each television shows, the ones that aren't here have noise
     channels: Vec<(i32, Channel)>,
     /// someone who is behind you until you look, and how long you have looked
@@ -243,6 +253,7 @@ pub struct Game {
     forest: Forest,
     people: People,
     grass: Grass,
+    ground: Ground,
     poles: Poles,
     sights: Sights,
     scarecrows: Scarecrows,
@@ -267,13 +278,19 @@ impl Game {
             barriers[1].put_sleeper();
         }
         let focal = height as f32 / 2.0 * ZOOM;
+        let screens = |width, height| -> Vec<Screen> {
+            let count = crew::hands().min(MOST_SCREENS);
+            (0..count)
+                .map(|_| Screen::new(width, height, focal))
+                .collect()
+        };
         let start = Place::new(0, &[], last);
         let bench = start.bench();
         let mut game = Game {
             width,
             height,
-            screen: Screen::new(width, height, focal),
-            mirror: Screen::new(MIRROR_SIZE.0, MIRROR_SIZE.1, focal),
+            screens: screens(width, height),
+            mirrors: screens(MIRROR_SIZE.0, MIRROR_SIZE.1),
             mirror_pixels: vec![0; MIRROR_SIZE.0 * MIRROR_SIZE.1],
             palette: Palette::new(&Mood::at(0.0)),
             sound,
@@ -309,6 +326,9 @@ impl Game {
             in_water: false,
             on_phone: false,
             cassette: 0,
+            tape_left: 0.0,
+            next_side: 1,
+            test: false,
             channels: Vec::new(),
             behind: None,
             parts: Vec::new(),
@@ -351,6 +371,7 @@ impl Game {
             forest: Forest::new(),
             people: People::default(),
             grass: Grass::new(),
+            ground: Ground::new(),
             poles: Poles::new(),
             sights: Sights::default(),
             scarecrows: Scarecrows::new(last == Some(Ending::Field)),
@@ -536,6 +557,7 @@ impl Game {
         self.hear_news();
         self.watch_counter();
         self.freeze(dt);
+        self.turn_cassette(dt);
         self.listen_to_tape();
         for barrier in &mut self.barriers {
             barrier.update(dt);
@@ -795,13 +817,10 @@ impl Game {
         if !self.player.is_driving() {
             let (x, z) = (&mut self.player.offset, &mut self.player.position);
             self.posts.stay_out(x, z, player::RADIUS);
-            for wall in self.scarecrows.walls() {
-                wall.stay_out(x, z, player::RADIUS);
-            }
             push_out(
                 (&self.places, &self.sights, &self.barriers),
-                x,
-                z,
+                &self.scarecrows,
+                (x, z),
                 player::RADIUS,
             );
             return;
@@ -812,8 +831,8 @@ impl Game {
             let (mut x, mut z) = circle;
             touched |= push_out(
                 (&self.places, &self.sights, &self.barriers),
-                &mut x,
-                &mut z,
+                &self.scarecrows,
+                (&mut x, &mut z),
                 car::RADIUS,
             );
             self.car.offset += x - circle.0;
@@ -1314,48 +1333,49 @@ impl Game {
         sound.volume.set(volume * self.settings.loudness());
     }
 
-    /// everything that can be seen. The trees and what is close, that comes from outside, take
-    /// as long as all the rest, so they are drawn at the same time
-    fn draw_world(&self, screen: &mut Screen, view: &View, close: impl Fn(&mut Screen) + Sync) {
-        let (width, height, focal) = (screen.width, screen.height, screen.focal);
+    /// everything that can be seen, close is what comes from outside. Whoever is free takes the
+    /// next part, each one draws on its own screen and then they are joined
+    fn draw_world(&self, screens: &mut [Screen], view: &View, close: impl Fn(&mut Screen) + Sync) {
         let clear = &self.sights.clear();
-        let apart = |draw: &dyn Fn(&mut Screen)| {
+        let parts: [&(dyn Fn(&mut Screen) + Sync); 6] = [
+            &|screen| self.draw_things(screen, view),
+            &|screen| self.grass.draw(screen, view, self.time, clear),
+            &close,
+            &|screen| self.forest.draw(screen, view, clear, 0),
+            &|screen| self.forest.draw(screen, view, clear, 1),
+            &|screen| self.ground.draw(screen, view),
+        ];
+        let next = AtomicUsize::new(0);
+        let hands: Vec<Mutex<&mut Screen>> = screens.iter_mut().map(Mutex::new).collect();
+        crew::share(hands.len(), &|hand| {
             // each thread has its own trip, and its own language
             set_seed(self.seed);
             spanish::choose(self.settings.spanish);
-            let mut screen = Screen::new(width, height, focal);
-            draw(&mut screen);
-            screen
-        };
-        let trees = |half| apart(&|screen| self.forest.draw(screen, view, clear, half));
-        std::thread::scope(|scope| {
-            let parts = [
-                scope.spawn(|| apart(&close)),
-                scope.spawn(|| trees(0)),
-                scope.spawn(|| trees(1)),
-            ];
-            self.draw_things(screen, view, clear);
-            for part in parts {
-                screen.join(&part.join().unwrap());
+            let screen = &mut hands[hand].lock().unwrap();
+            screen.clear();
+            while let Some(draw) = parts.get(next.fetch_add(1, Ordering::Relaxed)) {
+                draw(screen);
             }
         });
+        if let Some((first, others)) = screens.split_first_mut() {
+            others.iter().for_each(|other| first.join(other));
+        }
     }
 
-    /// the world without its trees
-    fn draw_things(&self, screen: &mut Screen, view: &View, clear: &[(Vec3, f32)]) {
+    /// the world without its trees, its plants and its ground
+    fn draw_things(&self, screen: &mut Screen, view: &View) {
         let still = Basis::new(0.0, 0.0);
-        screen.clear();
         for place in &self.places {
-            screen.model(view, &place.model.triangles, Vec3::default(), &still);
+            screen.model(view, &place.model, Vec3::default(), &still);
             for picture in &place.model.pictures {
                 picture.draw(screen, view);
             }
             place.draw_people(screen, view);
             for thing in &place.things {
-                screen.model(view, &thing.model.triangles, thing.at, &still);
+                screen.model(view, &thing.model, thing.at, &still);
             }
             if let Some((_, bar)) = &place.gate {
-                screen.model(view, &bar.triangles, Vec3::default(), &still);
+                screen.model(view, bar, Vec3::default(), &still);
             }
         }
         self.sights.draw(screen, view, self.time);
@@ -1383,7 +1403,6 @@ impl Game {
             figure.draw(screen, view);
         }
         self.posts.draw(screen, view);
-        self.grass.draw(screen, view, self.time, clear);
         self.poles.draw(screen, view);
         weather::draw(screen, view, self.time, |x, z| {
             let mut floors = self.places.iter().filter_map(|place| place.floor_at(x, z));
@@ -1397,8 +1416,7 @@ impl Game {
         for light in oncoming::lights(self.here().z).into_iter().flatten() {
             bulbs.block(light.at, vec3(0.3, 0.2, 0.3), GLOW | FLAME);
         }
-        screen.model(view, &bulbs.triangles, Vec3::default(), &still);
-        ground::draw(screen, view);
+        screen.model(view, &bulbs, Vec3::default(), &still);
     }
 
     fn lights(&self, pulse: f32) -> Vec<Light> {
@@ -1520,8 +1538,12 @@ impl Game {
         lights.extend(lamps);
 
         // the screens are taken out so the rest of the game can be read while drawing
-        let mut screen = std::mem::replace(&mut self.screen, Screen::new(0, 0, 1.0));
-        self.draw_world(&mut screen, &view, |screen| {
+        let mut screens = std::mem::take(&mut self.screens);
+        let eye = view.eye;
+        self.grass.follow(eye);
+        self.forest.follow(eye);
+        self.ground.follow(eye);
+        self.draw_world(&mut screens, &view, |screen| {
             if self.player.is_driving() {
                 self.car.draw_inside(screen, &view, &self.odometer());
             } else {
@@ -1529,19 +1551,20 @@ impl Game {
                 self.draw_yourself(screen, &view);
             }
             let still = Basis::new(0.0, 0.0);
-            screen.model(&view, &things.triangles, Vec3::default(), &still);
+            screen.model(&view, &things, Vec3::default(), &still);
             for figure in &people {
                 figure.draw(screen, &view);
             }
         });
+        let screen = &mut screens[0];
         if let Some(table) = &self.table {
-            self.draw_table(&mut screen, &view, table, &mut lights);
+            self.draw_table(screen, &view, table, &mut lights);
         }
-        resolve(&screen, &view, &lights, &mood, &self.palette, clock, pixels);
+        resolve(screen, &view, &lights, &mood, &self.palette, clock, pixels);
         if self.player.is_driving() && screen.color.contains(&MIRROR) {
-            self.draw_mirror(&screen, &view, &lights, &mood, clock, pixels);
+            self.draw_mirror(screen, &view, &lights, &mood, clock, pixels);
         }
-        self.screen = screen;
+        self.screens = screens;
 
         if self.draw_stop(pixels) {
             return;
@@ -1577,13 +1600,14 @@ impl Game {
             basis: back,
             bend: view.bend,
         };
-        let mut mirror = std::mem::replace(&mut self.mirror, Screen::new(0, 0, 1.0));
+        let mut mirrors = std::mem::take(&mut self.mirrors);
         let mut lights = lights.to_vec();
-        self.draw_world(&mut mirror, &behind, |_| {});
+        self.draw_world(&mut mirrors, &behind, |_| {});
+        let mirror = &mut mirrors[0];
 
         // turning around there is nobody on that seat
         if self.passenger.is_some() {
-            self.child().draw(&mut mirror, &behind);
+            self.child().draw(mirror, &behind);
             // the light of the dashboard
             lights.push(Light {
                 at: self.car.at() + car.apply(vec3(0.05, 1.1, -0.45)),
@@ -1603,10 +1627,10 @@ impl Game {
                 height: 1.75,
                 looking: None,
             }
-            .draw(&mut mirror, &behind);
+            .draw(mirror, &behind);
         }
         resolve(
-            &mirror,
+            mirror,
             &behind,
             &lights,
             mood,
@@ -1634,7 +1658,7 @@ impl Game {
                 pixels[i] = self.mirror_pixels[v * mirror.width + u];
             }
         }
-        self.mirror = mirror;
+        self.mirrors = mirrors;
     }
 
     /// candles, box and the match that is being held
@@ -1729,7 +1753,7 @@ impl Game {
             }
         }
         let still = Basis::new(0.0, 0.0);
-        screen.model(view, &model.triangles, Vec3::default(), &still);
+        screen.model(view, &model, Vec3::default(), &still);
     }
 
     /// eyelids at the beginning and darkness at the end
@@ -1932,8 +1956,8 @@ impl Game {
 /// push a circle out of everything solid, true if it touched something
 fn push_out(
     (places, sights, barriers): (&[Place], &Sights, &[Barrier]),
-    x: &mut f32,
-    z: &mut f32,
+    scarecrows: &Scarecrows,
+    (x, z): (&mut f32, &mut f32),
     radius: f32,
 ) -> bool {
     let mut touched =
@@ -1946,6 +1970,9 @@ fn push_out(
     }
     for barrier in barriers {
         touched |= walls::stay_out(barrier.walls(), x, z, radius);
+    }
+    for wall in scarecrows.walls() {
+        touched |= wall.stay_out(x, z, radius);
     }
     touched
 }

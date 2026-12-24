@@ -412,7 +412,7 @@ impl Place {
             figure.draw(screen, view);
         }
         if let Some((at, basis)) = &self.asleep {
-            screen.model(view, &self.sleeper.triangles, *at, basis);
+            screen.model(view, &self.sleeper, *at, basis);
         }
     }
 
@@ -1321,6 +1321,7 @@ impl Place {
         let up = vec3(-self.side * 0.12, 1.0, 0.0).normalized();
         let arm = self.arm(up);
         self.model.triangles.extend(arm.triangles);
+        self.model.changed();
     }
 
     fn house(&mut self) {

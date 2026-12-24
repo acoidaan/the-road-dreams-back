@@ -16,7 +16,7 @@ use crate::walls::{Wall, row};
 pub const TREE_AT: f32 = 1265.0;
 const BED_AT: f32 = 2360.0;
 /// where the bed ends, from the middle of the road
-const BED_ASIDE: Vec3 = vec3(4.6, 0.0, 1.5);
+const BED_ASIDE: Vec3 = vec3(3.4, 0.0, 0.8);
 const DOOR_AT: f32 = 3390.0;
 /// how many there are in a trip
 pub const COUNT: usize = 3;
@@ -194,12 +194,12 @@ impl Barrier {
             return;
         }
         let still = Basis::new(0.0, 0.0);
-        screen.model(view, &self.still.triangles, Vec3::default(), &still);
+        screen.model(view, &self.still, Vec3::default(), &still);
         for (i, part) in self.parts.iter().enumerate() {
             let side = if i == 0 { 1.0 } else { -1.0 };
             let rattle = (self.rattle * 40.0).sin() * self.rattle * 0.03 * side;
             let (at, turn) = part.place(self.z, self.moved, rattle);
-            screen.model(view, &part.model.triangles, at, &turn);
+            screen.model(view, &part.model, at, &turn);
             if let Some(sleeper) = self.asleep.as_ref().filter(|_| i == 0) {
                 // over the blanket, with the head on the pillow
                 let lying = Basis {
@@ -208,7 +208,7 @@ impl Barrier {
                     forward: turn.up,
                 };
                 let feet = at + turn.apply(vec3(-0.34, 0.79, 0.88));
-                screen.model(view, &sleeper.triangles, feet, &lying);
+                screen.model(view, sleeper, feet, &lying);
             }
         }
         if let Some(figure) = self.behind.filter(|_| self.is_open()) {
@@ -330,11 +330,23 @@ fn fallen_tree() -> Barrier {
     };
     small.add(&trunk, vec3(0.5, 0.0, 0.0), &size);
     let trunk = small;
+    // as thick as the trunk is at each point
+    let solid = path.windows(2).take(4).flat_map(|pair| {
+        let ((from, thick), (to, thin)) = (pair[0], pair[1]);
+        (0..5).map(move |i| {
+            let t = i as f32 / 5.0;
+            let at = from.lerp(to, t);
+            let size = (thick + (thin - thick) * t) * 1.6;
+            (at.x * 0.68 + 0.5, at.z * 0.8, size.max(0.3))
+        })
+    });
+    let solid = solid.collect();
     let part = Part {
         model: trunk,
         from: (Vec3::default(), 0.0),
-        to: (vec3(8.0, 0.0, 2.5), 1.35),
-        solid: (0..11).map(|i| (i as f32 * 0.8 - 3.8, 0.1, 0.75)).collect(),
+        // along the road, just out of it
+        to: (vec3(3.7, 0.0, 1.0), 1.5),
+        solid,
     };
     Barrier {
         pushing: "it moves a little.",

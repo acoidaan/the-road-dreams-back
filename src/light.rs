@@ -1,10 +1,11 @@
 use crate::camera::View;
 use crate::color::split;
-use crate::ground;
+use crate::crew;
+use crate::ground::Strip;
 use crate::mood::Mood;
 use crate::palette::Palette;
 use crate::random::{self, noise, salted2};
-use crate::sky;
+use crate::sky::{self, Sky};
 use crate::surface;
 use crate::triangles::{GLASS, GLOW, GROUND, KIND, PAINT, SKY, STATIC, Screen, bend};
 use crate::vec3::{Vec3, vec3};
@@ -20,10 +21,13 @@ const SOFT: f32 = 0.3;
 /// how much light the moon gives, from 0 to 1
 const MOONLIGHT: f32 = 0.34;
 
-/// more cores than this don't help, starting them takes longer
-const MAX_CORES: usize = 8;
 /// rows that a core takes each time. The sky is faster than the ground, so who ends takes more
 const ROWS: usize = 6;
+/// most of the sky is looked at once every so many pixels, the ones between are a mix
+const SOFT_SKY: usize = 3;
+/// less fog than this can't be seen, and more than this hides everything
+const NO_FOG: f32 = 0.004;
+const ALL_FOG: f32 = 0.995;
 
 /// something that lights what is around it
 #[derive(Clone, Copy)]
@@ -40,8 +44,9 @@ pub struct Light {
 }
 
 impl Light {
-    /// how much light arrives at a surface, from 0 to 1, normal says where it looks
-    fn on(&self, point: Vec3, normal: Vec3) -> f32 {
+    /// how much light arrives at a surface, from 0 to 1, normal says where it looks. Without it
+    /// the surface looks at the lamp
+    fn on(&self, point: Vec3, normal: Option<Vec3>) -> f32 {
         let gap = point - self.at;
         let far = gap.dot(gap) / (self.reach * self.reach);
         if far >= 1.0 {
@@ -49,13 +54,17 @@ impl Light {
         }
         let to_lamp = -gap.normalized();
         // no side is completely black, there is always some light from the rest of the world
-        let facing = SOFT + (1.0 - SOFT) * normal.dot(to_lamp).max(0.0);
+        let facing = normal.map_or(1.0, |normal| normal.dot(to_lamp).max(0.0));
+        let facing = SOFT + (1.0 - SOFT) * facing;
         let power = (1.0 - far) * (1.0 - far) * facing;
         match self.beam {
             None => power,
             Some((direction, narrow)) => {
                 let aim = -to_lamp.dot(direction);
-                power * ((aim - narrow) / (1.0 - narrow)).clamp(0.0, 1.0).sqrt()
+                if aim <= narrow {
+                    return 0.0;
+                }
+                power * ((aim - narrow) / (1.0 - narrow)).min(1.0).sqrt()
             }
         }
     }
@@ -73,6 +82,18 @@ pub fn resolve(
 ) {
     let (column, row, first) = screen.rays(view);
     let moon = sky::moon_direction(mood.strange);
+    let sky = Sky::new(mood, time, pulse);
+    let strip = Strip::new(view.eye.z);
+    // most lamps are behind you, or light something that is
+    let seen = |light: &&Light, reach: f32| screen.sees(view, light.at, light.reach * reach);
+    let near: Vec<Light> = lights
+        .iter()
+        .filter(|one| seen(one, 1.0))
+        .copied()
+        .collect();
+    // the water shows the ones that are further
+    let on_water = |one: &&Light| one.beam.is_none() && seen(one, 2.0);
+    let far: Vec<Light> = lights.iter().filter(on_water).copied().collect();
 
     // the shine of the lamps inside the fog, in pixels of the screen
     let shines: Vec<(Vec3, f32, f32, Vec3)> = lights
@@ -97,30 +118,66 @@ pub fn resolve(
         .collect();
 
     // the rows don't depend on each other, so each core takes some of them until there are no more
-    let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get().min(MAX_CORES));
     let seed = random::seed();
     let paint = |start: usize, pixels: &mut [u32]| {
+        let across = screen.width / SOFT_SKY + 2;
+        let soft: Vec<(Vec3, f32)> = (0..across * (ROWS / SOFT_SKY + 1))
+            .map(|i| {
+                let (x, y) = (i % across * SOFT_SKY, start + i / across * SOFT_SKY);
+                let ray = (first + column * x as f32 + row * y as f32).normalized();
+                // under the horizon it is the one that the water shows
+                sky.soft(vec3(ray.x, ray.y.abs(), ray.z))
+            })
+            .collect();
+        let soft = |x: usize, y: usize| {
+            let i = (y - start) / SOFT_SKY * across + x / SOFT_SKY;
+            let part = |k: usize| (k % SOFT_SKY) as f32 / SOFT_SKY as f32;
+            let mix = |(a, seen_a): (Vec3, f32), (b, seen_b): (Vec3, f32), t: f32| {
+                (a.lerp(b, t), seen_a + (seen_b - seen_a) * t)
+            };
+            let up = mix(soft[i], soft[i + 1], part(x));
+            let down = mix(soft[i + across], soft[i + across + 1], part(x));
+            mix(up, down, part(y - start))
+        };
+        // only the lamps whose shine gets to these rows
+        let (top, bottom) = (start as f32, (start + ROWS) as f32);
+        let near_rows = |shine: &&(Vec3, f32, f32, Vec3)| {
+            shine.0.y + shine.1 > top && shine.0.y - shine.1 < bottom
+        };
+        let shines: Vec<_> = shines.iter().filter(near_rows).collect();
         for (i, pixel) in pixels.iter_mut().enumerate() {
             let i = start * screen.width + i;
             let (x, y) = (i % screen.width, i / screen.width);
             let ray = first + column * x as f32 + row * y as f32;
+            let long = ray.length();
+            let toward = ray * (1.0 / long);
+            let behind = || sky.with(toward, || soft(x, y));
             let packed = screen.color[i];
             let kind = packed & KIND;
 
             let mut color = if kind == SKY {
-                sky::color(ray, mood, time, pulse)
+                behind()
             } else {
                 let ahead = 1.0 / screen.closeness[i];
                 let mut point = view.eye + ray * ahead;
                 // the lamps are where they were before the world was bent
                 point.y -= bend(ray * ahead, view.bend);
+                let distance = ahead * long;
+                let above = (point.y - view.eye.y).max(0.0);
+                let mut thick = distance / FOG;
+                if above > 0.0 {
+                    thick *= (-above / FOG_HEIGHT).exp();
+                }
+                let fog = 1.0 - (-thick * thick).exp();
                 let pixel = ahead / screen.focal;
                 let mut normal = screen.normal[i].normalized();
                 if normal.dot(ray) > 0.0 {
                     normal = -normal;
                 }
 
-                let lit = if kind == GLOW {
+                let lit = if fog > ALL_FOG {
+                    Vec3::default()
+                } else if kind == GLOW {
                     split(packed)
                 } else if kind == STATIC {
                     // another dot of noise in each moment, and dark bands that go down
@@ -130,27 +187,22 @@ pub fn resolve(
                     split(packed) * (0.12 + dot * dot * (1.1 - band * 0.6))
                 } else {
                     let ground = kind == GROUND;
-                    let wet = if ground {
-                        ground::wetness(point.x, point.z)
+                    let (base, wet) = if ground {
+                        let (base, wet) = strip.look(point, pixel, mood.strange);
+                        (base * (1.0 - wet * 0.55), wet)
                     } else {
-                        0.0
-                    };
-                    let base = if ground {
-                        ground::color(point, pixel, mood.strange) * (1.0 - wet * 0.55)
-                    } else {
-                        split(packed) * surface::shade(packed, point, normal, pixel)
+                        let shade = surface::shade(packed, point, normal, pixel);
+                        (split(packed) * shade, 0.0)
                     };
                     // more light comes from above, and a bit from the moon
                     let above = mood.ambient * (0.8 + 0.3 * normal.y);
                     let from_moon = mood.moon * (normal.dot(moon).max(0.0) * MOONLIGHT / 255.0);
                     let mut shine = Vec3::default();
-                    let light = lights.iter().fold(above + from_moon, |sum, light| {
+                    let light = near.iter().fold(above + from_moon, |sum, light| {
                         // a flat road seen from a low lamp would be black
-                        let toward = if ground { light.at - point } else { normal };
-                        let power =
-                            light.on(point, if ground { toward.normalized() } else { normal });
+                        let power = light.on(point, (!ground).then_some(normal));
                         if kind == PAINT && power > 0.0 {
-                            let half = (light.at - point).normalized() - ray.normalized();
+                            let half = (light.at - point).normalized() - toward;
                             let glare = normal.dot(half.normalized()).max(0.0).powi(24);
                             shine += light.color * (glare * power * 90.0);
                         }
@@ -160,12 +212,11 @@ pub fn resolve(
 
                     if kind == GLASS || kind == PAINT {
                         // the sky bounces on it, more when seen from one side
-                        let ray = ray.normalized();
-                        let along = 1.0 + ray.dot(normal);
-                        let bounced = ray - normal * (2.0 * ray.dot(normal));
+                        let along = 1.0 + toward.dot(normal);
+                        let bounced = toward - normal * (2.0 * toward.dot(normal));
                         let amount = 0.12 + 0.75 * along * along * along;
                         let amount = if kind == GLASS { amount } else { amount * 0.35 };
-                        lit = lit.lerp(sky::color(bounced, mood, time, pulse), amount.min(0.9));
+                        lit = lit.lerp(sky.color(bounced), amount.min(0.9));
                     }
                     if wet > 0.0 {
                         // small waves, they can't be seen far away
@@ -174,21 +225,32 @@ pub fn resolve(
                             noise(point.x * 2.2 + time * 0.4, point.z * 2.2 + time * 0.3, salt)
                                 - 0.5
                         };
-                        let ray = ray.normalized();
-                        let along = 1.0 - ray.y.abs();
-                        let bounced = vec3(
-                            ray.x + wave(36) * calm,
-                            ray.y.abs() + 0.01,
-                            ray.z + wave(37) * calm,
-                        );
+                        let along = 1.0 - toward.y.abs();
+                        let mut bounced = vec3(toward.x, toward.y.abs() + 0.01, toward.z);
+                        let mut shown = (x, y);
+                        if calm > 0.0 {
+                            let waves = (wave(36) * calm, wave(37) * calm);
+                            bounced.x += waves.0;
+                            bounced.z += waves.1;
+                            bounced = bounced.normalized();
+                            // the soft part of the sky moves the same, inside these rows
+                            let moved = |at: usize, by: f32, low: usize, count: usize| {
+                                let at = (at as f32 + by * screen.focal).max(low as f32);
+                                (at as usize).min(low + count - 1)
+                            };
+                            shown.0 = moved(x, waves.0, 0, screen.width);
+                            shown.1 = moved(y, waves.1, start, ROWS);
+                        }
+                        let shown = sky.with(bounced, || soft(shown.0, shown.1));
                         let amount = wet * (0.2 + 0.65 * along * along * along);
-                        lit = lit.lerp(sky::color(bounced, mood, time, pulse), amount);
+                        lit = lit.lerp(shown, amount);
                         // a lamp in front is a long line of light on the water
-                        for light in lights {
+                        for light in &far {
                             let gap = light.at - point;
-                            let glare = gap.normalized().dot(bounced.normalized()).max(0.0);
-                            let near = (1.0 - gap.length() / (light.reach * 2.0)).max(0.0);
-                            if light.beam.is_none() {
+                            let away = gap.length();
+                            let near = 1.0 - away / (light.reach * 2.0);
+                            if near > 0.0 {
+                                let glare = (gap.dot(bounced) / away.max(1e-6)).max(0.0);
                                 lit += light.color * (glare.powi(60) * near * wet * 150.0);
                             }
                         }
@@ -196,13 +258,12 @@ pub fn resolve(
                     lit
                 };
 
-                let distance = ahead * ray.length();
-                let above = (point.y - view.eye.y).max(0.0);
-                let thick = distance / FOG * (-above / FOG_HEIGHT).exp();
-                let fog = 1.0 - (-thick * thick).exp();
                 // behind the fog there is sky, a limit here would cut the moon with a line
-                let behind = sky::color(ray, mood, time, pulse);
-                lit.lerp(behind, fog)
+                if fog < NO_FOG {
+                    lit
+                } else {
+                    lit.lerp(behind(), fog)
+                }
             };
 
             for (at, size, fade, shine) in &shines {
@@ -231,9 +292,5 @@ pub fn resolve(
             paint(part * ROWS, pixels);
         }
     };
-    std::thread::scope(|scope| {
-        for _ in 0..cores {
-            scope.spawn(work);
-        }
-    });
+    crew::share(crew::hands(), &|_| work());
 }

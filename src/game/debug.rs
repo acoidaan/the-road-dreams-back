@@ -193,7 +193,7 @@ impl Game {
     }
 
     /// sitting in the car, stopped at a point of the trip
-    fn go(&mut self, z: f32) {
+    pub(super) fn go(&mut self, z: f32) {
         (self.table, self.lost, self.swerve) = (None, None, None);
         (self.resting, self.blink, self.behind) = (None, None, None);
         self.on_phone = false;

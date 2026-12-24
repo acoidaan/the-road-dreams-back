@@ -1,6 +1,6 @@
 use crate::color::{join, split};
 use crate::random::{noise, salted, smooth};
-use crate::sprite::Sprite;
+use crate::sprite::{Sprite, long, near_shape};
 use crate::triangles::GLOW;
 use crate::vec3::{Vec3, vec3};
 
@@ -48,10 +48,14 @@ impl Paper {
         paint: impl Fn(f32, f32) -> (Vec3, f32),
     ) {
         let soft = soft.max(1.0 / self.fine);
-        self.each(|x, y, color, solid| {
-            let much = (0.5 - shape(x, y) / soft).clamp(0.0, 1.0);
+        let (size, fine) = ((self.width, self.height), self.fine);
+        let far = |x: f32, y: f32| shape((x + 0.5) / fine, (y + 0.5) / fine);
+        near_shape(size, far, soft / 2.0, fine, |x, y| {
+            let much = (0.5 - far(x as f32, y as f32) / soft).clamp(0.0, 1.0);
             if much > 0.0 {
-                let (new, strong) = paint(x, y);
+                let (new, strong) = paint((x as f32 + 0.5) / fine, (y as f32 + 0.5) / fine);
+                let i = y * size.0 + x;
+                let (color, solid) = (&mut self.color[i], &mut self.solid[i]);
                 *color = color.lerp(new, if *solid > 0.0 { much * strong } else { 1.0 });
                 *solid = solid.max(much * strong);
             }
@@ -198,7 +202,7 @@ fn to_segment(x: f32, y: f32, a: Point, b: Point) -> f32 {
     let (dx, dy) = (b.0 - a.0, b.1 - a.1);
     let t = ((x - a.0) * dx + (y - a.1) * dy) / (dx * dx + dy * dy).max(1e-9);
     let t = t.clamp(0.0, 1.0);
-    (x - a.0 - dx * t).hypot(y - a.1 - dy * t)
+    long(x - a.0 - dx * t, y - a.1 - dy * t)
 }
 
 /// the box around some points, further than this from it nobody asks
@@ -239,7 +243,7 @@ fn egg(x: f32, y: f32, wide: f32, high: f32, turn: f32) -> impl Fn(f32, f32) -> 
     move |px, py| {
         let (dx, dy) = (px - x, py - y);
         let (u, v) = (dx * cos + dy * sin, dy * cos - dx * sin);
-        ((u / wide).hypot(v / high) - 1.0) * wide.min(high)
+        (long(u / wide, v / high) - 1.0) * wide.min(high)
     }
 }
 

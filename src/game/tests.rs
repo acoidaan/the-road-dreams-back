@@ -94,10 +94,16 @@ impl Bot {
         panic!("stuck at {:?} going to {point:?}", self.game.here());
     }
 
+    /// next to the door
+    fn walk_to_car(&mut self) {
+        let car = &self.game.car;
+        let door = car.at() - car.basis().right * 1.5;
+        self.walk(door, 0.3);
+    }
+
     fn get_in(&mut self) {
         self.read();
-        let car = self.game.car.at();
-        self.walk(car, 2.6);
+        self.walk_to_car();
         // look away from everything else
         self.game.camera.pitch = 1.2;
         self.game.update(&keys(&[KeyCode::KeyE]), DT);
@@ -213,8 +219,7 @@ impl Bot {
         self.use_thing(|action| matches!(action, Use::Pump(_)));
         assert!(matches!(self.game.can, Some((_, true))));
         self.read();
-        let car = self.game.car.at();
-        self.walk(car, 2.6);
+        self.walk_to_car();
         self.game.update(&keys(&[KeyCode::KeyE]), DT);
         assert!(self.game.can.is_none());
         self.get_in();
@@ -227,7 +232,7 @@ impl Bot {
         assert!(self.drive(z - 16.0));
         self.get_out();
         let at = self.game.barriers[number].thing.at;
-        self.walk(at, 2.1);
+        self.walk(at, 1.5);
         for _ in 0..400 {
             if self.game.barriers[number].is_open() {
                 break;
@@ -623,7 +628,7 @@ fn the_bed_of_the_road_is_also_an_ending() {
     for wall in bot.game.barriers[1].walls().to_vec() {
         let (x, z) = wall.center();
         assert!((x - bed.x).hypot(z - bed.z) < 2.6);
-        assert!((x - road_center(z)).abs() > 3.0);
+        assert!((x - road_center(z)).abs() > 2.3);
     }
     bot.walk(vec3(bed.x, 0.0, bed.z - 1.4), 0.6);
     bot.use_thing(|action| *action == Use::Lie);
@@ -968,7 +973,7 @@ fn the_tape_talks() {
     bot.free_road();
     bot.get_in();
     bot.game.car.put(560.0);
-    bot.game.cassette = 1;
+    bot.game.play_side(1);
     let (mut lines, mut last) = (0, String::new());
     while bot.game.car.position < 1200.0 {
         let next = bot.game.car.position + 3.0;
@@ -981,6 +986,41 @@ fn the_tape_talks() {
         last = now;
     }
     assert_eq!(lines, 2);
+}
+
+/// a side ends on its own, and then the night has its music again
+#[test]
+fn the_tape_ends() {
+    let mut bot = Bot::new(4);
+    bot.game.story.found = vec![Memory::Tape];
+    for side in [1, 2, 1] {
+        bot.game.touch_radio();
+        assert_eq!(bot.game.cassette, side);
+        for _ in 0..60 {
+            bot.game.turn_cassette(1.0);
+        }
+        assert_eq!(bot.game.cassette, side);
+        for _ in 0..60 {
+            bot.game.turn_cassette(1.0);
+        }
+        assert_eq!((bot.game.cassette, bot.game.car.display), (0, "FM 4.12"));
+    }
+}
+
+/// what blocks the road ends out of it, but next to it
+#[test]
+fn what_you_push_stays_next_to_the_road() {
+    for mut barrier in Barrier::all().into_iter().filter(|one| one.heavy) {
+        barrier.push(1.0);
+        for _ in 0..600 {
+            barrier.update(DT);
+        }
+        for wall in barrier.walls() {
+            let (x, z) = wall.center();
+            let side = x - road_center(z);
+            assert!((2.3..5.2).contains(&side), "{side} at {}", z - barrier.z);
+        }
+    }
 }
 
 /// the flowers take you back if you let them, and opening your eyes is enough to pass
@@ -1423,7 +1463,7 @@ fn the_radio_corrects_itself_with_what_you_remember() {
         }
         said
     };
-    let first = listen(&mut bot, 400.0);
+    let first = listen(&mut bot, 440.0);
     assert!(first.contains("a grey car has left the road at 4:12"));
     assert!(first.contains("ten minutes left"), "{first}");
     bot.game.story.found.push(Memory::Drawing);

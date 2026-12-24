@@ -300,19 +300,19 @@ impl Car {
 
     /// draw the car as seen from outside
     pub fn draw(&self, screen: &mut Screen, view: &View) {
-        screen.model(view, &self.outside.triangles, self.at(), &self.basis());
+        screen.model(view, &self.outside, self.at(), &self.basis());
     }
 
     /// draw what the driver has around, kilometers is what the dashboard says
     pub fn draw_inside(&self, screen: &mut Screen, view: &View, kilometers: &str) {
         let basis = self.basis();
-        screen.model(view, &self.inside.triangles, self.at(), &basis);
+        screen.model(view, &self.inside, self.at(), &basis);
 
         // the steering wheel leans towards the driver
         let wheel = steering_wheel(self.wheel);
         let at = self.at() + basis.apply(WHEEL_CENTER);
         let turned = basis.turn(&Basis::new(0.0, -0.45));
-        screen.model(view, &wheel.triangles, at, &turned);
+        screen.model(view, &wheel, at, &turned);
         // the hands turn with it, but not all the way
         let hands = [-1.0, 1.0].map(|side| {
             let angle = -self.wheel * 0.7 + if side > 0.0 { 0.62 } else { 2.52 };
@@ -332,7 +332,7 @@ impl Car {
             hands,
             feet: [vec3(-0.47, 0.29, 0.5), vec3(-0.25, 0.29, 0.52)],
         };
-        screen.model(view, &you.model().triangles, self.at(), &basis);
+        screen.model(view, &you.model(), self.at(), &basis);
 
         // the needle and the numbers
         let mut dial = Model::default();
@@ -379,7 +379,7 @@ impl Car {
             };
             dial.add(&radar(dots), RADAR_AT, &bigger);
         }
-        screen.model(view, &dial.triangles, self.at(), &basis);
+        screen.model(view, &dial, self.at(), &basis);
     }
 }
 

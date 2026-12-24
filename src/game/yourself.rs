@@ -69,7 +69,7 @@ impl Game {
         let mut pose = self.player.pose(self.camera.look);
         // what the hands hold follows the eyes, so it has to be seen from the body
         let mut hold = |thing: &Model, at: Vec3, turn: &Basis, thumb: Vec3, back: Vec3| {
-            screen.model(view, &thing.triangles, at, turn);
+            screen.model(view, thing, at, turn);
             pose.hands[1] = Hand::around(
                 body.undo(at - feet),
                 body.undo(turn.apply(thumb)),
@@ -86,7 +86,7 @@ impl Game {
                 forward: -view.basis.forward,
             };
             let thing = furniture::memory(memory);
-            screen.model(view, &thing.triangles, at, &turn);
+            screen.model(view, &thing, at, &turn);
             // where the thumb is, on the front and next to the lower corner
             let thumb = match memory {
                 Memory::Photo => vec3(0.094, -0.062, -0.008),
@@ -99,7 +99,7 @@ impl Game {
                 body.undo(view.basis.apply(vec3(-0.6, 0.8, 0.1))),
                 body.undo(view.basis.apply(vec3(0.62, 0.42, 0.66))),
             );
-            return screen.model(view, &pose.model().triangles, feet, &body);
+            return screen.model(view, &pose.model(), feet, &body);
         }
         if self.on_phone {
             let at = view.eye + view.basis.apply(vec3(0.17, -0.09, 0.33));
@@ -119,7 +119,7 @@ impl Game {
                 vec3(1.0, 0.35, 0.0),
             );
         }
-        screen.model(view, &pose.model().triangles, feet, &body);
+        screen.model(view, &pose.model(), feet, &body);
     }
 
     /// on a chair, resting or at the table of the toll
@@ -153,6 +153,6 @@ impl Game {
             feet: [vec3(-0.13, -1.2, 0.35), vec3(0.13, -1.2, 0.35)],
         };
         let turn = Basis::new(heading, 0.0);
-        screen.model(view, &pose.model().triangles, view.eye, &turn);
+        screen.model(view, &pose.model(), view.eye, &turn);
     }
 }
