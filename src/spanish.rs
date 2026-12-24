@@ -270,11 +270,9 @@ fn in_spanish(text: &str) -> Option<&'static str> {
         "play something" => "tocar algo",
         "touch the clothes" => "tocar la ropa",
         "look through a window" => "mirar por una ventana",
-                "hold the cradle" => "sujetar la cuna",
+        "hold the cradle" => "sujetar la cuna",
         "the mattress is warm." => "el colchón está caliente.",
-        "you hold it. it waits until you look away." => {
-            "la sujetas. espera a que dejes de mirar."
-        }
+        "you hold it. it waits until you look away." => "la sujetas. espera a que dejes de mirar.",
         "touch the water" => "tocar el agua",
         "call it" => "llamarlo",
         "read them" => "leerlos",

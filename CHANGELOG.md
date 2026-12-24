@@ -6,6 +6,7 @@
 
 - What you have is a place where you can go from one thing to another, turn each one with the mouse and read it whole. What is missing only shows its shape and a hint. `Tab` opens it and closes it, and the dream waits.
 - The music and the rest of the sounds have their own volume.
+- A cradle in the woods. Someone is still rocking it.
 - Brightness, inverted mouse and full screen in the settings.
 
 ### Better
