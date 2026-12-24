@@ -84,14 +84,14 @@ fn main() {
         move |pixels, input, dt| {
             game.frame(pixels, input, dt);
             if game.dreams().len() != remembered {
+                dreams::save(game.dreams(), remembered);
                 remembered = game.dreams().len();
-                dreams::save(game.dreams());
             }
             if game.settings != settings {
                 settings = game.settings;
                 settings::save(&settings);
             }
-            !game.is_paused()
+            game.next()
         },
     );
 }

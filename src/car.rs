@@ -196,13 +196,8 @@ impl Car {
         self.speed = self.speed.clamp(-REVERSE_SPEED, MAX_SPEED);
 
         // where the keys want the wheel to be
-        let target = if input.is_key_down(KeyCode::KeyA) {
-            -1.0
-        } else if input.is_key_down(KeyCode::KeyD) {
-            1.0
-        } else {
-            0.0
-        };
+        let key = |key| input.is_key_down(key) as i32 as f32;
+        let target = key(KeyCode::KeyD) - key(KeyCode::KeyA);
 
         // the wheel moves there little by little
         self.wheel += (target - self.wheel) * (WHEEL_RESPONSE * dt).min(1.0);
@@ -245,6 +240,8 @@ impl Car {
         self.position = position;
         self.offset = road_center(position);
         self.heading = road_heading(position);
+        self.lift = (0.0, 0.0);
+        self.slide = 0.0;
         (self.height, self.slope) = self.resting();
     }
 

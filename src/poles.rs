@@ -13,6 +13,8 @@ use crate::walls::Wall;
 
 /// distance between poles, in meters
 const SPACING: f32 = 26.0;
+/// where the first one is, so none of them is in front of a sight, in meters
+const FIRST: f32 = 6.5;
 /// from the middle of the road, in meters
 const AWAY: f32 = 5.6;
 const HEIGHT: f32 = 7.4;
@@ -59,7 +61,7 @@ impl Poles {
     }
 
     pub fn draw(&self, screen: &mut Screen, view: &View) {
-        let nearest = (view.eye.z / SPACING).round() as i32;
+        let nearest = closest(view.eye.z);
         for index in nearest - COUNT..=nearest + COUNT {
             let Some((at, turn)) = pole(index) else {
                 continue;
@@ -79,7 +81,7 @@ impl Poles {
                 for i in 0..6 {
                     let (a, b) = (point(i as f32 / 6.0), point((i + 1) as f32 / 6.0));
                     // thinner than a pixel it would be dashed
-                    let thick = |p: Vec3| ((p - view.eye).length() * 0.0011).max(0.012);
+                    let thick = |p: Vec3| ((p - view.eye).length() * 0.6 / screen.focal).max(0.012);
                     wire.stick(a, b, (thick(a), thick(b)), 3, WIRE);
                 }
                 let still = Basis::new(0.0, 0.0);
@@ -91,15 +93,20 @@ impl Poles {
 
 /// push a circle out of the poles, true if it touches one
 pub fn stay_out(x: &mut f32, z: &mut f32, radius: f32) -> bool {
-    match pole((*z / SPACING).round() as i32) {
+    match pole(closest(*z)) {
         Some((at, _)) => Wall::new(at, 0.24, 0.24).stay_out(x, z, radius),
         None => false,
     }
 }
 
+/// number of the closest pole
+fn closest(z: f32) -> i32 {
+    ((z - FIRST) / SPACING).round() as i32
+}
+
 /// where a pole is and how it leans, if it exists
 fn pole(index: i32) -> Option<(Vec3, Basis)> {
-    let z = index as f32 * SPACING;
+    let z = index as f32 * SPACING + FIRST;
     let wires = blend(z).mix(|land| (land == Biome::Wires) as i32 as f32);
     let place = STRETCH * PLACE_EVERY as f32;
     let to_place = (z - (z / place).round() * place).abs();

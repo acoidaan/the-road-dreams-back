@@ -894,7 +894,7 @@ impl Place {
         self.thing((x + 0.25, 1.4, 0.0), action, "answer", Model::default());
         // the wire goes up and there is nothing holding it
         let (low, high) = (self.point(x, 2.7, 0.0), self.point(x + 2.0, 40.0, 9.0));
-        self.model.stick(low, high, (0.03, 0.06), 3, BLACK);
+        self.model.stick(low, high, (0.05, 0.2), 3, BLACK);
     }
 
     fn motel(&mut self) {

@@ -78,8 +78,24 @@ impl Screen {
         (column, row, first)
     }
 
+    /// false if nothing this close to a point can be on the screen
+    pub fn sees(&self, view: &View, point: Vec3, radius: f32) -> bool {
+        let mut gap = point - view.eye;
+        gap.y += bend(gap, view.bend);
+        let seen = view.basis.undo(gap);
+        // the bend moves each part of it a different distance
+        let radius = radius * 1.3;
+        let wide = self.width as f32 / 2.0 / self.focal;
+        seen.z > -radius && seen.x.abs() - seen.z * wide < radius * wide.hypot(1.0)
+    }
+
     /// draw a triangle given in world coordinates
     pub fn triangle(&mut self, view: &View, triangle: &Triangle) {
+        self.turned(view, triangle, |normal| normal);
+    }
+
+    /// the same, but turn says where its normals look, only the ones that are seen need it
+    fn turned(&mut self, view: &View, triangle: &Triangle, turn: impl Fn(Vec3) -> Vec3) {
         let seen = triangle.corners.map(|corner| {
             let mut gap = corner - view.eye;
             gap.y += bend(gap, view.bend);
@@ -93,6 +109,7 @@ impl Screen {
         {
             return;
         }
+        let normals = triangle.normals.map(turn);
 
         // cut off the part that is behind the eyes, a triangle can become a quad
         let mut cut = [(Vec3::default(), Vec3::default()); 4];
@@ -101,12 +118,12 @@ impl Screen {
             let j = (i + 1) % 3;
             let (a, b) = (seen[i], seen[j]);
             if a.z >= NEAR {
-                cut[count] = (a, triangle.normals[i]);
+                cut[count] = (a, normals[i]);
                 count += 1;
             }
             if (a.z >= NEAR) != (b.z >= NEAR) {
                 let t = (NEAR - a.z) / (b.z - a.z);
-                let normal = triangle.normals[i].lerp(triangle.normals[j], t);
+                let normal = normals[i].lerp(normals[j], t);
                 cut[count] = (a.lerp(b, t), normal);
                 count += 1;
             }
@@ -235,10 +252,9 @@ impl Screen {
         for triangle in model {
             let moved = Triangle {
                 corners: triangle.corners.map(|corner| at + basis.apply(corner)),
-                normals: triangle.normals.map(|normal| basis.apply(normal)),
-                color: triangle.color,
+                ..*triangle
             };
-            self.triangle(view, &moved);
+            self.turned(view, &moved, |normal| basis.apply(normal));
         }
     }
 }

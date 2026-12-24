@@ -8,14 +8,27 @@ use winit::dpi::PhysicalSize;
 use winit::event::{DeviceEvent, DeviceId, ElementState, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{KeyCode, PhysicalKey};
-use winit::window::{CursorGrabMode, Fullscreen, Window, WindowId};
+use winit::window::{CursorGrabMode, Fullscreen, Icon, Window, WindowId};
 
 /// time between frames, 60 per second
 const FRAME: Duration = Duration::from_micros(16_667);
 /// longest step the game sees, so it doesn't jump after a pause, in seconds
 const MAX_DT: f32 = 0.1;
-/// how many screen pixels each game pixel takes when the window opens
-const SCALE: usize = 4;
+/// how many screen pixels each game pixel takes when the window opens, if nobody knows the screen
+const SCALE: f32 = 4.0;
+/// how much of the screen the window can take
+const ROOM: f32 = 0.85;
+/// size of the picture of the window, in pixels
+const ICON: usize = 32;
+
+/// what the game wants after each frame
+#[derive(Clone, Copy, PartialEq)]
+pub enum Next {
+    Play,
+    /// it is paused, and the mouse is free
+    Wait,
+    Leave,
+}
 
 struct App<F> {
     title: &'static str,
@@ -32,14 +45,13 @@ struct App<F> {
     screen: Option<Surface<Rc<Window>, Rc<Window>>>,
 }
 
-/// open the window and call frame once per frame until it is closed,
-/// it answers if the mouse has to stay inside
+/// open the window and call frame once per frame until it is closed or the game wants to leave
 pub fn run(
     title: &'static str,
     width: usize,
     height: usize,
     pixels: Vec<u32>,
-    frame: impl FnMut(&mut [u32], &Input, f32) -> bool,
+    frame: impl FnMut(&mut [u32], &Input, f32) -> Next,
 ) {
     let mut app = App {
         title,
@@ -57,7 +69,7 @@ pub fn run(
     EventLoop::new().unwrap().run_app(&mut app).unwrap();
 }
 
-impl<F: FnMut(&mut [u32], &Input, f32) -> bool> App<F> {
+impl<F: FnMut(&mut [u32], &Input, f32) -> Next> App<F> {
     /// hide the mouse and keep it inside the window, or let it go
     fn capture(&mut self, on: bool) {
         let Some(screen) = &self.screen else { return };
@@ -87,16 +99,21 @@ impl<F: FnMut(&mut [u32], &Input, f32) -> bool> App<F> {
         });
     }
 
-    fn draw(&mut self) {
+    fn draw(&mut self, event_loop: &ActiveEventLoop) {
         if self.screen.is_none() {
             return;
         }
         let dt = self.last_frame.elapsed().as_secs_f32().min(MAX_DT);
         self.last_frame = Instant::now();
-        let playing = (self.frame)(&mut self.pixels, &self.input, dt);
+        let next = (self.frame)(&mut self.pixels, &self.input, dt);
+        if next == Next::Leave {
+            return event_loop.exit();
+        }
+        let playing = next == Next::Play;
         self.input.mouse_x = 0.0;
         self.input.mouse_y = 0.0;
         self.input.pressed.clear();
+        self.input.away = false;
         if playing != self.playing {
             self.playing = playing;
             self.capture(playing);
@@ -123,15 +140,21 @@ impl<F: FnMut(&mut [u32], &Input, f32) -> bool> App<F> {
     }
 }
 
-impl<F: FnMut(&mut [u32], &Input, f32) -> bool> ApplicationHandler for App<F> {
+impl<F: FnMut(&mut [u32], &Input, f32) -> Next> ApplicationHandler for App<F> {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.screen.is_some() {
             return;
         }
-        let size = PhysicalSize::new((self.width * SCALE) as u32, (self.height * SCALE) as u32);
+        let (w, h) = (self.width as f32, self.height as f32);
+        let monitor = event_loop.primary_monitor();
+        let monitor = monitor.or_else(|| event_loop.available_monitors().next());
+        let screen = monitor.map(|monitor| monitor.size());
+        let scale = screen.map_or(SCALE, |size| fit((w, h), (size.width, size.height)));
         let attributes = Window::default_attributes()
             .with_title(self.title)
-            .with_inner_size(size);
+            .with_window_icon(Icon::from_rgba(icon(), ICON as u32, ICON as u32).ok())
+            .with_min_inner_size(PhysicalSize::new(w, h))
+            .with_inner_size(PhysicalSize::new(w * scale, h * scale));
         let window = Rc::new(event_loop.create_window(attributes).unwrap());
         let context = Context::new(window.clone()).unwrap();
         self.screen = Some(Surface::new(&context, window).unwrap());
@@ -140,10 +163,11 @@ impl<F: FnMut(&mut [u32], &Input, f32) -> bool> ApplicationHandler for App<F> {
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
         match event {
             WindowEvent::CloseRequested => event_loop.exit(),
-            WindowEvent::RedrawRequested => self.draw(),
+            WindowEvent::RedrawRequested => self.draw(event_loop),
             WindowEvent::Focused(focused) => {
                 // a key released outside the window would stay pressed forever
                 self.input.keys.clear();
+                self.input.away |= !focused && self.captured;
                 self.capture(focused && self.playing);
             }
             WindowEvent::MouseInput {
@@ -191,6 +215,16 @@ impl<F: FnMut(&mut [u32], &Input, f32) -> bool> ApplicationHandler for App<F> {
     }
 }
 
+/// how big the pixels are when the window opens. A whole number, so all of them are the same
+fn fit((w, h): (f32, f32), (screen_w, screen_h): (u32, u32)) -> f32 {
+    let most = (screen_w as f32 / w).min(screen_h as f32 / h);
+    if most > 0.0 {
+        (most * ROOM).floor().max(1.0)
+    } else {
+        SCALE
+    }
+}
+
 /// copy the small image to the screen as big as it fits, with black bars around it
 fn enlarge(
     pixels: &[u32],
@@ -221,9 +255,39 @@ fn enlarge(
     }
 }
 
+/// the moon with its eye open, four numbers for each pixel
+fn icon() -> Vec<u8> {
+    let middle = ICON as f32 / 2.0;
+    let paint = |i: usize| {
+        let x = (i % ICON) as f32 + 0.5 - middle;
+        let y = (i / ICON) as f32 + 0.5 - middle;
+        // the lids are two big circles
+        let open = x.hypot(y.abs() + 9.0) < 14.5;
+        let color: u32 = match x.hypot(y) {
+            far if far > 14.5 => return [0; 4],
+            far if open && far < 2.0 => 0x0010_0E14,
+            far if open && far < 4.6 => 0x00B0_2C2C,
+            _ if open => 0x00E8_E4D8,
+            _ => 0x00C8_8A3A,
+        };
+        let [_, red, green, blue] = color.to_be_bytes();
+        [red, green, blue, 255]
+    };
+    (0..ICON * ICON).flat_map(paint).collect()
+}
+
 #[cfg(test)]
 mod tests {
-    use super::enlarge;
+    use super::*;
+
+    #[test]
+    fn the_window_fits_in_every_screen() {
+        let scale = |w, h| fit((384.0, 216.0), (w, h));
+        assert_eq!(scale(1366, 768), 3.0);
+        assert_eq!(scale(1920, 1080), 4.0);
+        assert_eq!(scale(3840, 2160), 8.0);
+        assert_eq!((scale(320, 200), scale(0, 0)), (1.0, SCALE));
+    }
 
     #[test]
     fn enlarge_repeats_pixels_and_adds_bars() {

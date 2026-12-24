@@ -214,6 +214,8 @@ pub enum Kind {
 
 /// where the broken cars are, they are always the same
 const BROKEN: [i32; 2] = [21, 45];
+/// points of the marsh where there can be a pier. One of the endings needs it, so there is always one
+const PIERS: [i32; 4] = [22, 23, 25, 26];
 
 impl Kind {
     pub const ALL: [Kind; 56] = {
@@ -409,10 +411,26 @@ impl Sights {
         }
     }
 
+    /// where nothing can grow: some points, and how much space they need
+    pub fn clear(&self) -> Vec<(Vec3, f32)> {
+        let boards = self.near.iter().filter_map(|sight| sight.boards);
+        let boards = boards.map(|(wall, high)| {
+            let (x, z) = wall.center();
+            (vec3(x, high, z), 5.0)
+        });
+        let sights = self.near.iter().map(|sight| (sight.at, sight.space));
+        sights.chain(boards).collect()
+    }
+
     /// put one of these ahead, the answer is its point of the trip
     pub fn ask(&mut self, kind: Kind, z: f32) -> f32 {
         let mut index = (z / SPACING).ceil() as i32 + 1;
-        while index.rem_euclid(PLACE_EVERY * 2) == 0 || barriers::is_near(index as f32 * SPACING) {
+        let busy = |index: i32| {
+            let z = index as f32 * SPACING;
+            let dry = kind == Kind::Pier && biome(z) == Biome::Marsh && shore(index).is_none();
+            index.rem_euclid(PLACE_EVERY * 2) == 0 || barriers::is_near(z) || dry
+        };
+        while busy(index) {
             index += 1;
         }
         self.asked = Some((index, kind));
@@ -491,6 +509,14 @@ fn kind_at(index: i32) -> Kind {
     if BROKEN.contains(&index) {
         return Kind::Broken;
     }
+    if PIERS.contains(&index) {
+        // the first one with water, starting from a different one in each trip
+        let start = (salted(0, 104) * (PIERS.len() as f32 - 0.01)) as usize;
+        let mut turns = PIERS.iter().cycle().skip(start).take(PIERS.len());
+        if turns.find(|&&one| shore(one).is_some()) == Some(&index) {
+            return Kind::Pier;
+        }
+    }
     let z = index as f32 * SPACING;
     // each one is different from the one before, and the first kilometer could be real
     let all = kinds(biome(z));
@@ -506,9 +532,31 @@ fn kind_at(index: i32) -> Kind {
         )
     {
         Kind::Lamp
+    } else if kind == Kind::Pier && shore(index).is_none() {
+        // there is no water to look at
+        Kind::Lamps
     } else {
         kind
     }
+}
+
+/// where a pier starts: the side of the road, and how far the water is. It needs it close
+fn shore(index: i32) -> Option<(f32, f32)> {
+    let z = index as f32 * SPACING;
+    let side = side_of(index);
+    let steps = (10..36).map(|i| i as f32 * 0.5);
+    [side, -side]
+        .into_iter()
+        .flat_map(|side| steps.clone().map(move |away| (side, away)))
+        .find(|(side, away)| {
+            // the boards start before the water in all their width
+            let x = road_center(z) + side * away;
+            [-1.0, 0.0, 1.0].iter().any(|along| is_deep(x, z + along))
+        })
+}
+
+fn side_of(index: i32) -> f32 {
+    if salted(index, 100) < 0.5 { -1.0 } else { 1.0 }
 }
 
 impl Sight {
@@ -516,7 +564,8 @@ impl Sight {
         let z = index as f32 * SPACING;
         let strange = strangeness(z);
         let random = |salt| salted(index, salt);
-        let side = if random(100) < 0.5 { -1.0 } else { 1.0 };
+        let shore = shore(index).filter(|_| kind == Kind::Pier);
+        let side = shore.map_or(side_of(index), |shore| shore.0);
         // towards the road
         let turn = Basis::new(-side * 1.9, 0.0);
 
@@ -958,7 +1007,7 @@ impl Sight {
                     things.push(seat(at + vec3(0.0, 0.45, 0.0), heading, lines));
                 }
                 // it hangs from the night
-                model.add(&furniture::hanging_lamp(9.0), vec3(0.0, 11.0, 0.0), &still);
+                model.add(&furniture::hanging_lamp(14.0), vec3(0.0, 1.9, 0.0), &still);
                 light = Some((vec3(0.0, 1.75, 0.0), vec3(1.3, 0.95, 0.5), 10.0));
             }
             Kind::Town => {
@@ -1161,7 +1210,7 @@ impl Sight {
                     model.add(&furniture::bed(), at, &turn);
                     walls.extend(row(at - turn.forward * 0.4, at + turn.forward * 0.4, 1.4));
                 }
-                model.add(&furniture::hanging_lamp(9.0), vec3(0.0, 11.4, 0.0), &still);
+                model.add(&furniture::hanging_lamp(14.0), vec3(0.0, 2.25, 0.0), &still);
                 light = Some((vec3(0.0, 2.1, 0.0), vec3(0.75, 0.85, 0.8), 10.0));
                 things.push(look(
                     turn.apply(vec3(0.0, 0.7, 1.1)),
@@ -1268,7 +1317,7 @@ impl Sight {
                 for i in 0..5 {
                     let seat = vec3(-3.1 + i as f32 * 1.16, 0.42, 0.1);
                     figures.push(Figure {
-                        who: cast::ALL[(i + index as usize) % cast::NORMAL],
+                        who: cast::ALL[(i + index).rem_euclid(cast::NORMAL as i32) as usize],
                         at: along.apply(seat),
                         height: 1.72,
                         looking: None,
@@ -1573,14 +1622,11 @@ impl Sight {
                 .max_by(|a, b| depth(*a).total_cmp(&depth(*b)))
                 .unwrap_or(0.0)
         };
-        // a pier starts on the ground, or nobody could get to it
-        let shore = (10..36)
-            .map(|i| i as f32 * 0.5)
-            .find(|&d| kind == Kind::Pier && wet && is_deep(road_center(z) + side * d, z));
         if on_road {
             away = 0.0;
-        } else if let Some(shore) = shore {
-            away = shore;
+        } else if let Some((_, start)) = shore {
+            // on the ground, or nobody could get to it
+            away = start;
         } else if wet {
             // the deepest water around
             away += deepest(8, 1.0);
@@ -1604,7 +1650,7 @@ impl Sight {
                 .map(|(i, member): (usize, Vec3)| {
                     let foot = at + member;
                     Figure {
-                        who: cast::ALL[(i + index as usize) % cast::NORMAL],
+                        who: cast::ALL[(i as i32 + index).rem_euclid(cast::NORMAL as i32) as usize],
                         at: vec3(foot.x, ground_height(foot.x, foot.z), foot.z),
                         height: 1.75,
                         looking: Some(at),
@@ -2174,6 +2220,7 @@ fn circle(model: &mut Model, members: &mut Vec<Vec3>, strange: f32) {
 mod tests {
     use super::*;
     use crate::biome;
+    use crate::random::set_seed;
 
     #[test]
     fn every_land_has_its_own_and_none_is_on_the_road() {
@@ -2220,6 +2267,27 @@ mod tests {
         for land in biome::ALL {
             // they are taken seven by seven
             assert!(!kinds(land).len().is_multiple_of(7));
+        }
+    }
+
+    /// one of the endings can't be reached without it
+    #[test]
+    fn every_trip_has_a_pier_with_water() {
+        for seed in 0..80 {
+            set_seed(seed);
+            let has_pier = |&index: &i32| kind_at(index) == Kind::Pier;
+            let piers: Vec<i32> = (19..28).filter(has_pier).collect();
+            assert!(!piers.is_empty(), "trip {seed}");
+            assert!(piers.into_iter().all(|index| shore(index).is_some()));
+        }
+    }
+
+    /// the wrong way has negative numbers
+    #[test]
+    fn there_is_also_something_behind_the_start() {
+        for index in -12..0 {
+            Sight::new(index, Kind::Bus);
+            Sight::new(index, Kind::Hitchers);
         }
     }
 

@@ -41,7 +41,7 @@ impl Game {
             self.story.showing,
             None | Some(Memory::Voice | Memory::Name)
         );
-        has_shape && self.story.held && self.story.is_talking()
+        has_shape && self.story.is_reading()
     }
 
     /// your body, when you are not driving

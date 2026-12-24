@@ -139,10 +139,12 @@ pub fn hanging_lamp(wire: f32) -> Model {
             7,
             GLOW | WARM,
         );
+        // a long one is seen from the road, there it has to be thicker
+        let thick = if wire > 2.0 { 0.05 } else { 0.006 };
         m.stick(
             vec3(0.0, 0.22, 0.0),
             vec3(0.0, wire, 0.0),
-            (0.006, 0.006),
+            (thick, thick),
             4,
             DARK,
         );

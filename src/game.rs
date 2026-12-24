@@ -84,6 +84,8 @@ const BEND: f32 = 0.001;
 
 /// until you do it once
 const REMEMBER: &str = "[TAB]  WHAT YOU REMEMBER";
+/// how long it stays after each memory, in seconds
+const REMIND: f32 = 30.0;
 
 const TEXT: u32 = 0x00E8E4D8;
 const TITLE: u32 = 0x00C88A3A;
@@ -170,6 +172,8 @@ pub struct Game {
     pocket: bool,
     /// you have opened it once, nobody has to say how
     pocket_known: bool,
+    /// how many memories you have, and for how long
+    reminded: (usize, f32),
     /// news that the radio has given in this dream
     news: usize,
     /// memories that the radio already knows
@@ -218,6 +222,8 @@ pub struct Game {
     pub settings: Settings,
     /// the line of the settings where you are, nothing if they are closed
     pause: Option<usize>,
+    /// the player wants to close the game
+    leaving: bool,
     /// how much the view trembles after a hit, from 0 to 1
     shake: f32,
     /// furthest point of the trip so far
@@ -298,6 +304,7 @@ impl Game {
             parts: Vec::new(),
             pocket: false,
             pocket_known: false,
+            reminded: (0, 0.0),
             news: 0,
             corrected: 0,
             called: false,
@@ -325,6 +332,7 @@ impl Game {
             menu: Menu::default(),
             settings: Settings::default(),
             pause: None,
+            leaving: false,
             shake: 0.0,
             reached: 0.0,
             posts: Posts::new(),
@@ -407,6 +415,12 @@ impl Game {
         let input = &input;
         self.pocket = input.is_key_down(KeyCode::Tab);
         self.pocket_known |= self.pocket;
+        let found = self.story.found.len();
+        if self.reminded.0 != found {
+            self.reminded = (found, 0.0);
+        } else if !self.story.is_reading() {
+            self.reminded.1 += dt;
+        }
         self.time += dt;
         self.shake *= (1.0 - 5.0 * dt).max(0.0);
         let letter = self.title <= 0.0 && self.story.update(dt);
@@ -435,7 +449,7 @@ impl Game {
             }
         } else {
             // the key reads first and does things later
-            let reading = self.story.held && self.story.is_talking();
+            let reading = self.story.is_reading();
             let mut input = input.clone();
             if reading && input.pressed.remove(&KeyCode::KeyE) {
                 self.story.hurry();
@@ -1301,7 +1315,7 @@ impl Game {
             figure.draw(screen, view);
         }
         self.posts.draw(screen, view);
-        let clear: Vec<_> = self.sights.near.iter().map(|s| (s.at, s.space)).collect();
+        let clear = self.sights.clear();
         self.grass.draw(screen, view, self.time, &clear);
         self.poles.draw(screen, view);
         weather::draw(screen, view, self.time, |x, z| {
@@ -1312,7 +1326,7 @@ impl Game {
         for crowd in self.crowds() {
             crowd.draw(screen, view);
         }
-        self.forest.draw(screen, view);
+        self.forest.draw(screen, view, &clear);
         let mut bulbs = Model::default();
         for light in oncoming::lights(self.here().z).into_iter().flatten() {
             bulbs.block(light.at, vec3(0.3, 0.2, 0.3), GLOW | FLAME);
@@ -1685,7 +1699,7 @@ impl Game {
     fn write_text(&self, pixels: &mut [u32]) {
         let bottom = self.height - LINE * 2;
         // a thought doesn't stop you, so it leaves room for what can be done
-        let reading = self.story.held && self.story.is_talking();
+        let reading = self.story.is_reading();
         if reading || self.story.ending.is_some() {
             self.write_line(pixels, bottom);
             return;
@@ -1695,7 +1709,8 @@ impl Game {
         let mut center = |y: usize, text: &str, color: u32| {
             write_centered(pixels, self.width, y, text, color);
         };
-        if self.lost.is_some() {
+        // nothing can be done in these moments
+        if self.lost.is_some() || self.swerve.is_some() {
             return;
         }
         if self.sleepy > 0.3 && self.night.is_none() {
@@ -1708,6 +1723,10 @@ impl Game {
         }
         if let Some(question) = self.story.question() {
             let [always, honest] = question.answers();
+            // it can still be read while you think
+            if let Some(line) = question.lines().last() {
+                center(bottom - LINE * 2, line, SOFT);
+            }
             center(bottom - LINE, &format!("[1]  {always}"), TEXT);
             center(bottom, &format!("[2]  {honest}"), TEXT);
             return;
@@ -1742,7 +1761,7 @@ impl Game {
 
         let near_car = self.player.is_near(&self.car);
         let full = matches!(self.can, Some((_, true)));
-        let tab = !self.pocket_known && !self.story.found.is_empty();
+        let tab = !self.pocket_known && self.reminded.0 > 0 && self.reminded.1 < REMIND;
         if self.resting.is_some() {
             center(bottom, "[E]  GET UP", SOFT);
         } else if matches!(self.thief, Thief::Leaving(_)) {
@@ -1827,7 +1846,8 @@ fn push_out(
     z: &mut f32,
     radius: f32,
 ) -> bool {
-    let mut touched = trees::stay_out(x, z, radius) | poles::stay_out(x, z, radius);
+    let mut touched =
+        trees::stay_out(x, z, radius, &sights.clear()) | poles::stay_out(x, z, radius);
     for sight in &sights.near {
         touched |= walls::stay_out(&sight.walls, x, z, radius);
     }

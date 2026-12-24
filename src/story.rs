@@ -470,6 +470,11 @@ impl Story {
         !self.queue.is_empty()
     }
 
+    /// nothing else can be done until the text ends
+    pub fn is_reading(&self) -> bool {
+        self.held && self.is_talking()
+    }
+
     /// move the text forward, true when a new letter appears
     pub fn update(&mut self, dt: f32) -> bool {
         let Some(line) = self.queue.front() else {

@@ -1,5 +1,6 @@
 use super::alone::TOO_CLOSE;
 use super::*;
+use crate::window::Next;
 use crate::{HEIGHT, WIDTH};
 
 const DT: f32 = 1.0 / 30.0;
@@ -1023,7 +1024,12 @@ fn the_snow_and_the_flowers_want_you_to_stay() {
         assert_eq!(wait(&mut bot, 30.0, &[]), None);
         assert_eq!(wait(&mut bot, 1.0, &[KeyCode::KeyW]), None);
     }
-    assert_eq!(wait(&mut bot, 50.0, &[]), Some(Ending::Snow));
+    // the cold doesn't cut what you are reading
+    let line = "a memory that is long enough to need more than twelve seconds. ".repeat(4);
+    bot.game.story.tell(&[&line]);
+    assert_eq!(wait(&mut bot, 12.5, &[]), None);
+    assert!(bot.game.story.is_reading());
+    assert_eq!(wait(&mut bot, 80.0, &[]), Some(Ending::Snow));
 
     let mut bot = Bot::new(4);
     bot.free_road();
@@ -1072,8 +1078,10 @@ fn someone_waits_under_the_pier() {
         bot.game.car.put(z - 9.0);
         bot.game.player.put(road_center(z), z);
         bot.game.build_world();
+        // there can be another one further away
         let mut things = bot.game.sights.near.iter().flat_map(|sight| &sight.things);
-        let at = things.find(|thing| thing.action == Use::Lean).unwrap().at;
+        let this = |thing: &&Thing| thing.action == Use::Lean && (thing.at.z - z).abs() < 5.0;
+        let at = things.find(this).unwrap().at;
         bot.walk(at, 1.3);
         for _ in 0..3 {
             assert_eq!(bot.game.story.ending, None);
@@ -1357,6 +1365,21 @@ fn escape_stops_the_dream_and_keeps_what_you_choose() {
     );
     let turned = bot.game.camera.look - look;
     assert!((turned - 0.4).abs() < 0.001, "{turned}");
+
+    // going to another window opens it, and the last line closes the game
+    let away = Input {
+        away: true,
+        ..Input::default()
+    };
+    bot.game.update(&away, DT);
+    bot.game.update(&away, DT);
+    assert!(bot.game.next() == Next::Wait);
+    bot.game.update(&keys(&[KeyCode::KeyE]), DT);
+    assert!(bot.game.next() == Next::Wait);
+    bot.game.update(&keys(&[KeyCode::ArrowUp]), DT);
+    bot.game.update(&keys(&[KeyCode::KeyE]), DT);
+    assert!(bot.game.next() == Next::Leave);
+    bot.game.update(&keys(&[KeyCode::Escape]), DT);
 
     // another dream doesn't change it
     let chosen = bot.game.settings;

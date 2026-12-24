@@ -48,16 +48,26 @@ struct Tree {
     heading: f32,
 }
 
+impl Tree {
+    /// from the middle of the trunk to its bark, in meters
+    fn thick(&self) -> f32 {
+        let hand = KINDS[self.model / VARIANTS] == Kind::Hand;
+        self.size * if hand { 0.06 } else { 0.035 }
+    }
+}
+
 /// all the trees, only a few are really grown and they are repeated turned and resized
 pub struct Forest {
     models: Vec<Model>,
+    /// how far the branches of each one get from its foot, when it is one meter high
+    reach: Vec<f32>,
     /// the same hands with less detail, from far away nobody sees the nails
     far_hands: Vec<Model>,
 }
 
 impl Forest {
     pub fn new() -> Forest {
-        let models = KINDS
+        let models: Vec<Model> = KINDS
             .iter()
             .flat_map(|&kind| (0..VARIANTS).map(move |i| grow(kind, i as i32)))
             .collect();
@@ -68,13 +78,21 @@ impl Forest {
                 model
             })
             .collect();
-        Forest { models, far_hands }
+        let corners = |model: &Model| {
+            let all = model.triangles.iter().flat_map(|triangle| triangle.corners);
+            all.map(|corner| corner.length()).fold(0.0, f32::max)
+        };
+        Forest {
+            reach: models.iter().map(corners).collect(),
+            models,
+            far_hands,
+        }
     }
 
-    pub fn draw(&self, screen: &mut Screen, view: &View) {
-        for_each_near(view.eye.x, view.eye.z, CELLS, |tree| {
-            let ahead = (tree.at - view.eye).dot(view.basis.forward);
-            if ahead > -tree.size {
+    /// clear says where nothing grows: some points, and how much space they need
+    pub fn draw(&self, screen: &mut Screen, view: &View, clear: &[(Vec3, f32)]) {
+        for_each_near(view.eye.x, view.eye.z, CELLS, clear, |tree| {
+            if screen.sees(view, tree.at, self.reach[tree.model] * tree.size) {
                 let turn = Basis::new(tree.heading, 0.0);
                 let sized = Basis {
                     right: turn.right * tree.size,
@@ -99,7 +117,7 @@ impl Forest {
 pub fn nearest_hand(x: f32, z: f32) -> Option<(Vec3, f32)> {
     let mut best: Option<(Vec3, f32)> = None;
     let far = |at: Vec3| (at.x - x).hypot(at.z - z);
-    for_each_near(x, z, 9, |tree| {
+    for_each_near(x, z, 9, &[], |tree| {
         let hand = KINDS[tree.model / VARIANTS] == Kind::Hand;
         if hand && best.is_none_or(|(at, _)| far(tree.at) < far(at)) {
             best = Some((tree.at, tree.size));
@@ -109,13 +127,11 @@ pub fn nearest_hand(x: f32, z: f32) -> Option<(Vec3, f32)> {
 }
 
 /// push a circle out of the trunks, if it touches one
-pub fn stay_out(x: &mut f32, z: &mut f32, radius: f32) -> bool {
+pub fn stay_out(x: &mut f32, z: &mut f32, radius: f32, clear: &[(Vec3, f32)]) -> bool {
     let mut touched = false;
-    for_each_near(*x, *z, 1, |tree| {
+    for_each_near(*x, *z, 1, clear, |tree| {
         let (dx, dz) = (*x - tree.at.x, *z - tree.at.z);
-        let hand = KINDS[tree.model / VARIANTS] == Kind::Hand;
-        let thick = if hand { 0.06 } else { 0.035 };
-        let (gap, limit) = (dx.hypot(dz), radius + tree.size * thick);
+        let (gap, limit) = (dx.hypot(dz), radius + tree.thick());
         if gap > 0.0 && gap < limit {
             *x = tree.at.x + dx / gap * limit;
             *z = tree.at.z + dz / gap * limit;
@@ -125,11 +141,17 @@ pub fn stay_out(x: &mut f32, z: &mut f32, radius: f32) -> bool {
     touched
 }
 
-fn for_each_near(x: f32, z: f32, cells: i32, mut each: impl FnMut(Tree)) {
+fn for_each_near(x: f32, z: f32, cells: i32, clear: &[(Vec3, f32)], mut each: impl FnMut(Tree)) {
     let (column, row) = ((x / CELL).floor() as i32, (z / CELL).floor() as i32);
     for row in row - cells..=row + cells {
         for column in column - cells..=column + cells {
-            if let Some(tree) = tree_in(column, row) {
+            let Some(tree) = tree_in(column, row) else {
+                continue;
+            };
+            let cut = |&(point, space): &(Vec3, f32)| {
+                (point.x - tree.at.x).hypot(point.z - tree.at.z) < space + 0.5 + tree.thick()
+            };
+            if !clear.iter().any(cut) {
                 each(tree);
             }
         }
@@ -518,6 +540,16 @@ mod tests {
             let count = hand.triangles.len();
             assert!(count < 2300, "{count}");
         }
+    }
+
+    #[test]
+    fn nothing_grows_where_there_is_something_else() {
+        let mut trees = Vec::new();
+        for_each_near(0.0, 200.0, 9, &[], |tree| trees.push(tree.at));
+        let at = trees[trees.len() / 2];
+        let touches =
+            |clear: &[(Vec3, f32)]| stay_out(&mut { at.x + 0.1 }, &mut { at.z }, 0.3, clear);
+        assert!(touches(&[]) && !touches(&[(at, 1.0)]));
     }
 
     #[test]

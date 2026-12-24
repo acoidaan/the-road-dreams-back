@@ -7,6 +7,8 @@ pub struct Input {
     pub keys: HashSet<KeyCode>,
     /// keys that went down since the last frame
     pub pressed: HashSet<KeyCode>,
+    /// the player has gone to another window
+    pub away: bool,
     /// how much the mouse moved to the right since the last frame
     pub mouse_x: f32,
     /// the same, downwards

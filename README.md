@@ -45,7 +45,9 @@ How it is made inside: [docs/how-it-works.md](docs/how-it-works.md).
 
 ## Running it
 
-With [Rust](https://www.rust-lang.org) installed:
+The easy way is to download it: [Releases](https://github.com/acoidaan/the-road-dreams-back/releases/latest) has a version for Linux and another for Windows, there is nothing to install.
+
+To build it yourself, with [Rust](https://www.rust-lang.org) installed:
 
 ```sh
 cargo run --release
@@ -61,7 +63,7 @@ The endings you have reached are kept in `~/.local/share/the-road-dreams-back/dr
 | Arch | `sudo pacman -S base-devel alsa-lib` |
 | Windows | the C++ build tools of Visual Studio, the Rust installer offers them |
 
-It is played and tested on Linux. For Windows it compiles, but nobody has played it there yet.
+It is played and tested on Linux. The version for Windows has only been opened with Wine, so tell me if something fails there.
 
 | | On foot | In the car |
 |---|---|---|
@@ -76,7 +78,7 @@ It is played and tested on Linux. For Windows it compiles, but nobody has played
 | `1` `2` | answer a question | same |
 | `F1` | testing menu: go anywhere, make anything happen | same |
 | `F11` | full screen | full screen |
-| `Esc` | settings: volume, mouse speed and the controls, the game waits | same |
+| `Esc` | settings: volume, mouse speed, the controls and leaving, the game waits | same |
 
 ## Inspirations
 

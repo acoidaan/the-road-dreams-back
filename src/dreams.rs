@@ -1,5 +1,7 @@
 use crate::story::Ending;
-use std::path::PathBuf;
+use std::fs::File;
+use std::io::{Result, Write};
+use std::path::{Path, PathBuf};
 
 const FILE: &str = "dreams.txt";
 
@@ -18,11 +20,16 @@ pub fn recall(name: &str) -> String {
     text.unwrap_or_default()
 }
 
-/// the game goes on if it can't be written, it only forgets
+/// write a whole file
 pub fn keep(name: &str, text: &str) {
+    put(name, |path| std::fs::write(path, text));
+}
+
+/// the game goes on if it can't be written, it only forgets
+fn put(name: &str, write: impl FnOnce(&Path) -> Result<()>) {
     let Some(path) = file(name) else { return };
     let folder = path.parent().map_or(Ok(()), std::fs::create_dir_all);
-    if let Err(error) = folder.and_then(|_| std::fs::write(&path, text)) {
+    if let Err(error) = folder.and_then(|_| write(&path)) {
         eprintln!("{name} will be forgotten: {error}");
     }
 }
@@ -32,8 +39,16 @@ pub fn load() -> Vec<Ending> {
     read(&recall(FILE))
 }
 
-pub fn save(dreams: &[Ending]) {
-    keep(FILE, &write(dreams));
+/// write the ones after the first count. What is already in the file is never touched,
+/// because the testing menu can make the game forget
+pub fn save(dreams: &[Ending], count: usize) {
+    let new = write(dreams.get(count..).unwrap_or_default());
+    if !new.is_empty() {
+        put(FILE, |path| {
+            let mut file = File::options().append(true).create(true).open(path)?;
+            file.write_all(new.as_bytes())
+        });
+    }
 }
 
 /// one ending in each line

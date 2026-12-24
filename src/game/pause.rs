@@ -1,7 +1,8 @@
 use super::*;
 use crate::settings::MOST;
+use crate::window::Next;
 
-// escape stops the dream, to change the volume or to see the keys
+// escape stops the dream, to change the volume, to see the keys or to leave
 
 const KEYS: [(&str, &str); 9] = [
     ("W A S D", "WALK, OR DRIVE"),
@@ -16,14 +17,29 @@ const KEYS: [(&str, &str); 9] = [
 ];
 /// where the second column starts, in pixels
 const COLUMN: usize = 20 + LETTER * 10;
+/// the volume, the mouse and the way out
+const LINES: usize = 3;
 
 impl Game {
-    pub fn is_paused(&self) -> bool {
+    pub(super) fn is_paused(&self) -> bool {
         self.pause.is_some()
+    }
+
+    /// what the window has to do after this frame
+    pub fn next(&self) -> Next {
+        match self.pause {
+            _ if self.leaving => Next::Leave,
+            Some(_) => Next::Wait,
+            None => Next::Play,
+        }
     }
 
     /// true while the dream has to wait
     pub(super) fn use_pause(&mut self, input: &Input) -> bool {
+        // nobody freezes in the snow while they answer a message
+        if input.away && !self.is_paused() {
+            self.pause = Some(0);
+        }
         if input.was_pressed(KeyCode::Escape) {
             self.pause = if self.is_paused() { None } else { Some(0) };
             self.sound.play(Event::Click);
@@ -32,9 +48,12 @@ impl Game {
             return false;
         };
         let pressed = |one, other| input.was_pressed(one) || input.was_pressed(other);
-        // there are only two lines, up and down do the same
-        if pressed(KeyCode::ArrowDown, KeyCode::KeyS) || pressed(KeyCode::ArrowUp, KeyCode::KeyW) {
-            *line = 1 - *line;
+        let down = pressed(KeyCode::ArrowDown, KeyCode::KeyS) as usize;
+        let up = pressed(KeyCode::ArrowUp, KeyCode::KeyW) as usize;
+        *line = (*line + down + LINES - up) % LINES;
+        if *line == LINES - 1 {
+            self.leaving = pressed(KeyCode::Enter, KeyCode::KeyE);
+            return true;
         }
         let less = pressed(KeyCode::ArrowLeft, KeyCode::KeyA) as u32;
         let more = pressed(KeyCode::ArrowRight, KeyCode::KeyD) as u32;
@@ -71,6 +90,8 @@ impl Game {
             let color = if i == chosen { TEXT } else { SOFT };
             line(name, &format!("< {value} >"), color);
         }
+        let color = if chosen == LINES - 1 { TEXT } else { SOFT };
+        line("LEAVE", "[E]  ONLY THE ENDINGS ARE KEPT", color);
         line("", "", SOFT);
         line("CONTROLS", "", TITLE);
         for (key, what) in KEYS {

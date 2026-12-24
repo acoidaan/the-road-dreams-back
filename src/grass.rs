@@ -168,7 +168,7 @@ fn reeds(variant: i32) -> Model {
                 1.4 + random(203) * 0.7,
                 random(204) * 0.4,
             );
-        leaf(&mut model, foot, tip, 0.035, 0x00384840);
+        leaf(&mut model, foot, tip, 0.07, 0x00384840);
         if i < 2 {
             let head = tip - vec3(0.0, 0.25, 0.0);
             model.stick(head, tip, (0.035, 0.03), 5, 0x004A2C20);

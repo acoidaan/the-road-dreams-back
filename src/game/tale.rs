@@ -104,7 +104,7 @@ impl Game {
         }
         let before = self.sleepy;
         // nobody can read and fight at the same time
-        if !self.story.is_asking() {
+        if !self.story.is_asking() && !self.story.is_reading() {
             self.sleepy += SLEEPY * dt;
         }
         if !self.smelled && self.sleepy > 0.2 {
@@ -162,6 +162,10 @@ impl Game {
         let (stood, time) = self.cold;
         if !outside || (here - stood).length() > 0.6 {
             self.cold = (here, 0.0);
+            return;
+        }
+        // the cold waits for you to read
+        if self.story.is_reading() {
             return;
         }
         let now = time + dt;

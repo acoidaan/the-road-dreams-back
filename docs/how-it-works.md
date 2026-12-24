@@ -12,7 +12,7 @@ Everything lives in `src/`, one idea per file. A good order to read it:
 | `sprite.rs`, `cast.rs`, `giants.rs` | flat drawings painted by code, and everyone who is drawn that way |
 | `light.rs`, `mood.rs`, `palette.rs`, `sky.rs` | lamps, fog, colors of each part of the trip, dithering, clouds and the moon |
 | `random.rs`, `road.rs`, `ground.rs` | the seed, where the road goes, the shape and the color of the land |
-| `biome.rs` | the five lands and where each one starts |
+| `biome.rs` | the seven lands and where each one starts |
 | `trees.rs`, `grass.rs`, `posts.rs`, `poles.rs`, `sights.rs`, `oddities.rs` | what is around the road |
 | `people.rs`, `scarecrows.rs`, `crows.rs`, `oncoming.rs` | what is around the road and moves when it wants |
 | `barriers.rs` | what blocks the road until you move it |
@@ -30,11 +30,15 @@ Everything lives in `src/`, one idea per file. A good order to read it:
 
 Trees, posts and people work the same way: their number says if they exist, where and how they are. Nothing has to be saved, and turning around shows what was there before. Only places and sights are built when they get close and dropped when they are far, because they have many pieces.
 
+Chance alone would leave most of the trips without a pier, so the marsh always has one, and its ending is always possible. Trees and grass ask the sights where they can't grow.
+
 ## Drawing a frame
 
 1. Everything becomes triangles. Each pixel keeps a color, what it is made of, and how close it is, so the order doesn't matter.
 2. `resolve` goes over the pixels once. From the closeness it gets back the point of the world, and there it adds the ground texture, the lamps and the fog.
 3. The palette chooses one of 26 colors. Dithering pushes neighbouring pixels in different directions to imitate the colors in between.
+
+The window opens with the biggest whole number of screen pixels for each pixel of the game that fits. If it loses the focus, the game waits in the settings.
 
 People are drawings that always face you, painted once with ovals, lines and folds. The painting happens in another thread when the game starts.
 
@@ -134,7 +138,7 @@ The last ending decides how the next dream is. `Car::new`, `Place::new` and `Sca
 | The empty seat | purple | a small shoe | there is a toy car on the bench |
 | The water | dark teal | a silver fish | the floor of the shelter is wet |
 
-Memories stay from one dream to the next until you wake up, but only while the game is open. The endings are saved. After the first memory, a line at the bottom says that `Tab` shows them, until you use it.
+Memories stay from one dream to the next until you wake up, but only while the game is open. The endings are saved as soon as they happen, each one is added to the end of the file. After each memory, a line at the bottom says for half a minute that `Tab` shows them, until you use it once.
 
 ## Anomalies
 
