@@ -23,10 +23,19 @@ const FIXED: [u32; 13] = [
     0x00C88A3A, 0x00F6DC96, 0x00501218, 0x00B02C2C, 0x00E8E4D8,
 ];
 
+/// what has a brand on it brings its own colors, only close to a shop
+const BRANDS: [u32; 17] = [
+    0x00104C30, 0x00288050, 0x00501060, 0x00882C94, 0x0018186C, 0x003848B0, 0x00840C10, 0x00D41C1C,
+    0x00F05848, 0x00A86810, 0x00F0B830, 0x00F8DC70, 0x00F0B0D0, 0x00C070A8, 0x00301408, 0x00704028,
+    0x00C8A868,
+];
+
 /// the only colors that can reach the screen
 pub struct Palette {
     /// colors of the sky the last time they were chosen
     sky: (Vec3, Vec3),
+    /// true with the colors of the brands
+    shop: bool,
     /// the closest color for every possible color, worked out beforehand
     table: Vec<u32>,
 }
@@ -35,6 +44,7 @@ impl Palette {
     pub fn new(mood: &Mood) -> Palette {
         let mut palette = Palette {
             sky: (mood.top, mood.fog),
+            shop: false,
             table: vec![0; STEPS * STEPS * STEPS],
         };
         palette.fill(mood);
@@ -42,9 +52,11 @@ impl Palette {
     }
 
     /// follow the mood, only when it has changed enough to notice
-    pub fn update(&mut self, mood: &Mood) {
+    pub fn update(&mut self, mood: &Mood, shop: bool) {
         let (top, fog) = self.sky;
-        if (mood.top - top).length() + (mood.fog - fog).length() > REFRESH {
+        let changed = (mood.top - top).length() + (mood.fog - fog).length() > REFRESH;
+        if changed || shop != self.shop {
+            self.shop = shop;
             self.sky = (mood.top, mood.fog);
             self.fill(mood);
         }
@@ -52,6 +64,9 @@ impl Palette {
 
     fn fill(&mut self, mood: &Mood) {
         let mut colors: Vec<Vec3> = FIXED.iter().map(|&color| split(color)).collect();
+        if self.shop {
+            colors.extend(BRANDS.map(split));
+        }
         // the sky needs more steps than anything else, it is a big gradient
         for i in 0..6 {
             colors.push(mood.top.lerp(mood.fog, i as f32 / 5.0));

@@ -359,7 +359,11 @@ mod tests {
         let mut pixels = vec![0; WIDTH * HEIGHT];
         for (name, what) in lines() {
             for letter in name.chars().filter(|letter| *letter != ' ') {
-                assert_ne!(crate::text::glyph(letter), [0; 7], "{letter} in {name}");
+                assert_ne!(
+                    crate::text::squares(letter).count(),
+                    0,
+                    "{letter} in {name}"
+                );
             }
             let mut game = Game::new(WIDTH, HEIGHT, 7, Shared::new(7), Vec::new());
             game.title = 0.0;

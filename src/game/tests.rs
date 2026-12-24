@@ -1334,6 +1334,23 @@ fn a_cat_walks_on_the_keyboard() {
 }
 
 #[test]
+fn the_settings_are_drawn_only_when_they_change() {
+    let mut game = Bot::new(7).game;
+    // true if the frame has touched the picture
+    let mut draws = |input: Input| {
+        let mut pixels = vec![1; WIDTH * HEIGHT];
+        game.frame(&mut pixels, &input, DT);
+        pixels.iter().any(|&pixel| pixel != 1)
+    };
+    let press = |key| keys(&[key]);
+    assert!(draws(press(KeyCode::Escape)));
+    assert!(!draws(Input::default()));
+    assert!(draws(press(KeyCode::ArrowDown)));
+    assert!(!draws(Input::default()));
+    assert!(draws(press(KeyCode::Escape)) && draws(Input::default()));
+}
+
+#[test]
 fn escape_stops_the_dream_and_keeps_what_you_choose() {
     let mut bot = Bot::new(7);
     let mut pixels = vec![0; WIDTH * HEIGHT];
@@ -1450,6 +1467,21 @@ fn the_whisper_only_promises_what_can_be_done() {
     assert_ne!(game.whisper(), news::hint(Ending::Chair));
     game.dreams.push(Ending::Awake);
     assert_eq!(game.whisper(), news::hint(Ending::Chair));
+}
+
+#[test]
+fn only_a_shop_brings_the_colors_of_the_brands() {
+    let mut bot = Bot::new(7);
+    // the purple of the chocolate, there is no other one in the woods
+    let purple = |bot: &mut Bot| {
+        let mut pixels = vec![0; WIDTH * HEIGHT];
+        bot.game.draw(&mut pixels);
+        bot.game.palette.pick(vec3(136.0, 44.0, 148.0), 0, 0)
+    };
+    let away = purple(&mut bot);
+    bot.game.player.put(road_center(APART), APART);
+    bot.game.update(&Input::default(), DT);
+    assert_ne!(purple(&mut bot), away);
 }
 
 /// save what the game looks like: cargo test --release photos -- --ignored
@@ -2401,4 +2433,144 @@ fn details() {
         }
         break;
     }
+}
+
+/// a game in the menu, with these endings and memories
+fn stopped(dreams: &[Ending], found: &[Memory]) -> Game {
+    let mut game = Game::new(WIDTH, HEIGHT, 7, Shared::new(7), dreams.to_vec());
+    game.bring_back(Kept {
+        found: found.to_vec(),
+        ..Kept::default()
+    });
+    game.wait_at_the_stop();
+    game
+}
+
+fn press(game: &mut Game, key: KeyCode) {
+    game.update(&keys(&[key]), DT);
+}
+
+fn wait(game: &mut Game, seconds: f32) {
+    for _ in 0..(seconds / DT) as usize {
+        game.update(&Input::default(), DT);
+    }
+}
+
+#[test]
+fn the_menu_goes_on_with_what_you_had() {
+    let mut game = stopped(&[Ending::Snow], &[Memory::Tape]);
+    assert!(game.next() == Next::Wait);
+    wait(&mut game, 1.0);
+    press(&mut game, KeyCode::KeyE);
+    wait(&mut game, 6.0);
+    assert!(game.stop.is_none() && game.next() == Next::Play);
+    assert_eq!(game.story.found, [Memory::Tape]);
+    assert_eq!(game.player.eyes_open(), 1.0);
+    // the car is where it always waits
+    assert_eq!(game.car.offset, Car::new(None).offset);
+    assert!(!game.has_forgotten());
+}
+
+#[test]
+fn a_new_game_asks_before_forgetting() {
+    let mut game = stopped(&[Ending::Snow], &[Memory::Tape]);
+    game.settings.volume = 3;
+    press(&mut game, KeyCode::KeyS);
+    press(&mut game, KeyCode::Enter);
+    // the first answer is no
+    press(&mut game, KeyCode::Enter);
+    wait(&mut game, 3.0);
+    assert!(game.stop.is_some() && !game.has_forgotten());
+    for key in [KeyCode::Enter, KeyCode::KeyS, KeyCode::Enter] {
+        press(&mut game, key);
+    }
+    wait(&mut game, 3.0);
+    assert!(game.stop.is_none() && game.has_forgotten() && !game.has_forgotten());
+    assert!(game.dreams().is_empty() && game.kept() == Kept::default());
+    assert_eq!(game.settings.volume, 3);
+
+    // the first time there is nothing to go on with, and nothing to lose
+    let mut game = stopped(&[], &[]);
+    press(&mut game, KeyCode::Enter);
+    wait(&mut game, 3.0);
+    assert!(game.stop.is_none());
+}
+
+#[test]
+fn the_bus_never_stops() {
+    for dreams in [&[][..], &[Ending::Back]] {
+        let mut game = stopped(dreams, &[]);
+        // backwards, the list is upside down too
+        press(&mut game, KeyCode::Escape);
+        press(&mut game, KeyCode::KeyE);
+        let mut time = 0.0;
+        while game.next() != Next::Leave {
+            game.update(&Input::default(), DT);
+            time += DT;
+            assert!(time < 12.0);
+        }
+        assert!(time > 4.0);
+        // and nobody has to wait for it
+        let mut game = stopped(dreams, &[]);
+        for key in [KeyCode::Escape, KeyCode::KeyE, KeyCode::KeyE] {
+            press(&mut game, key);
+        }
+        assert!(game.next() == Next::Leave);
+    }
+}
+
+#[test]
+fn the_menu_changes_the_options() {
+    let mut game = stopped(&[Ending::Snow], &[]);
+    let options = [
+        KeyCode::KeyS,
+        KeyCode::KeyS,
+        KeyCode::KeyE,
+        KeyCode::KeyA,
+        KeyCode::KeyS,
+        KeyCode::KeyD,
+        KeyCode::KeyS,
+        KeyCode::KeyE,
+        // out of the keys, out of the options, and the language
+        KeyCode::Escape,
+        KeyCode::Escape,
+        KeyCode::KeyS,
+        KeyCode::KeyE,
+        KeyCode::KeyS,
+        KeyCode::KeyE,
+    ];
+    let mut pixels = vec![0; WIDTH * HEIGHT];
+    for key in options {
+        press(&mut game, key);
+        game.draw(&mut pixels);
+    }
+    let chosen = game.settings;
+    assert_eq!((chosen.volume, chosen.mouse, chosen.spanish), (9, 6, true));
+    assert_eq!(spanish::said("NEW GAME"), "NUEVA PARTIDA");
+}
+
+#[test]
+fn another_language_writes_everything_again() {
+    let mut game = stopped(&[Ending::Snow], &[Memory::Voice]);
+    let squares = |game: &Game| game.places[0].model.triangles.len();
+    let english = squares(&game);
+    let turn = [KeyCode::KeyE, KeyCode::KeyS, KeyCode::KeyE];
+    for key in [KeyCode::KeyS; 3].into_iter().chain(turn) {
+        press(&mut game, key);
+    }
+    assert_ne!(squares(&game), english);
+    for key in turn {
+        press(&mut game, key);
+    }
+    assert_eq!(squares(&game), english);
+
+    // and from the settings, in the middle of a dream
+    let mut game = Bot::new(7).game;
+    for key in [KeyCode::Escape, KeyCode::KeyS, KeyCode::KeyS, KeyCode::KeyD] {
+        press(&mut game, key);
+    }
+    game.story.say(&["again."]);
+    assert_eq!(spanish::said("again."), "otra vez.");
+    press(&mut game, KeyCode::KeyA);
+    assert_eq!(spanish::said("again."), "again.");
 }

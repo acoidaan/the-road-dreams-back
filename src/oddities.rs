@@ -1,6 +1,7 @@
 use crate::furniture;
 use crate::random::salted;
 use crate::shapes::{Model, Slice};
+use crate::spanish::said;
 use crate::surface::{BOARDS, BRICK, CLOTH, PLASTER, RUSTY};
 use crate::triangles::{GLOW, PAINT};
 use crate::vec3::{Basis, UP, Vec3, vec3};
@@ -22,8 +23,10 @@ fn slices<const N: usize>(list: [(f32, f32, f32, f32); N]) -> [Slice; N] {
     })
 }
 
-fn text(model: &mut Model, words: &str, middle: Vec3, wide: f32, dot: f32, color: u32) {
-    let long = (words.len() * 6 - 1) as f32;
+/// words around a point, smaller if they are too wide
+pub fn text(model: &mut Model, words: &str, middle: Vec3, wide: f32, dot: f32, color: u32) {
+    let words = said(words);
+    let long = (words.chars().count() * 6 - 1) as f32;
     let dot = (wide / long).min(dot);
     let at = middle + vec3(long * dot / 2.0, -3.5 * dot, 0.0);
     model.letters(words, at, LEFT, UP, dot, color);

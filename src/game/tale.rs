@@ -261,12 +261,12 @@ impl Game {
         let shown = |text: &str| {
             let come = (time * 16.0) as usize;
             let leave = ((CHAPTER_TIME - time) * 24.0) as usize;
-            let count = come.min(leave).min(text.len());
-            text[..count].to_string()
+            text.chars().take(come.min(leave)).collect::<String>()
         };
         let top = self.height / 5;
         let mut line = |y: usize, text: &str, color: u32| {
-            let left = (self.width - text.len() * LETTER) / 2;
+            let text = said(text);
+            let left = (self.width - text.chars().count() * LETTER) / 2;
             write(pixels, self.width, (left, y), &shown(text), color);
         };
         line(top, roman, TITLE);

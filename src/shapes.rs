@@ -1,4 +1,5 @@
-use crate::text::glyph;
+use crate::snacks::Picture;
+use crate::text::squares;
 use crate::triangles::Triangle;
 use crate::vec3::{Basis, UP, Vec3, vec3};
 use std::f32::consts::{PI, TAU};
@@ -7,6 +8,8 @@ use std::f32::consts::{PI, TAU};
 #[derive(Clone, Default)]
 pub struct Model {
     pub triangles: Vec<Triangle>,
+    /// flat drawings that go with it
+    pub pictures: Vec<Picture>,
 }
 
 /// a slice of something round, seen from the front
@@ -19,7 +22,7 @@ pub struct Slice {
 }
 
 /// a point of a surface and where it looks
-type Point = (Vec3, Vec3);
+pub type Point = (Vec3, Vec3);
 
 impl Model {
     /// a flat triangle
@@ -41,7 +44,7 @@ impl Model {
     }
 
     /// the same with a direction on each corner, to make round things
-    fn round_quad(&mut self, [a, b, c, d]: [Point; 4], color: u32) {
+    pub fn round_quad(&mut self, [a, b, c, d]: [Point; 4], color: u32) {
         for [p, q, r] in [[a, b, c], [a, c, d]] {
             // the tips of round things have empty triangles
             if (p.0 - q.0).length() < 1e-5
@@ -253,17 +256,12 @@ impl Model {
     /// letters made of little squares, right and up say where they grow
     pub fn letters(&mut self, text: &str, at: Vec3, right: Vec3, up: Vec3, dot: f32, color: u32) {
         for (i, letter) in text.chars().enumerate() {
-            for (row, bits) in glyph(letter).iter().enumerate() {
-                for column in 0..5 {
-                    if bits & (0b10000 >> column) == 0 {
-                        continue;
-                    }
-                    let corner = at
-                        + right * ((i * 6 + column) as f32 * dot)
-                        + up * ((6 - row) as f32 * dot);
-                    let (r, u) = (right * dot, up * dot);
-                    self.quad([corner, corner + r, corner + r + u, corner + u], color);
-                }
+            for (column, row) in squares(letter) {
+                let corner = at
+                    + right * ((i as i32 * 6 + column) as f32 * dot)
+                    + up * ((6 - row) as f32 * dot);
+                let (r, u) = (right * dot, up * dot);
+                self.quad([corner, corner + r, corner + r + u, corner + u], color);
             }
         }
     }
@@ -276,5 +274,7 @@ impl Model {
                 normals: t.normals.map(|normal| basis.apply(normal)),
                 color: t.color,
             }));
+        let pictures = model.pictures.iter().map(|p| p.moved(at, basis));
+        self.pictures.extend(pictures);
     }
 }

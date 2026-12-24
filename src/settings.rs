@@ -13,6 +13,7 @@ pub struct Settings {
     pub volume: u32,
     /// how much the head turns with the mouse, 0 would leave it still
     pub mouse: u32,
+    pub spanish: bool,
 }
 
 impl Default for Settings {
@@ -20,6 +21,7 @@ impl Default for Settings {
         Settings {
             volume: MOST,
             mouse: NORMAL_MOUSE,
+            spanish: false,
         }
     }
 }
@@ -44,7 +46,9 @@ pub fn save(settings: &Settings) {
 }
 
 fn write(settings: &Settings) -> String {
-    format!("volume {}\nmouse {}\n", settings.volume, settings.mouse)
+    let (volume, mouse) = (settings.volume, settings.mouse);
+    let spanish = settings.spanish as u32;
+    format!("volume {volume}\nmouse {mouse}\nspanish {spanish}\n")
 }
 
 /// anything that can't be understood stays as it comes
@@ -60,6 +64,7 @@ fn read(text: &str) -> Settings {
         match name {
             "volume" => settings.volume = value.min(MOST),
             "mouse" => settings.mouse = value.clamp(1, MOST),
+            "spanish" => settings.spanish = value > 0,
             _ => {}
         }
     }
@@ -75,6 +80,7 @@ mod tests {
         let settings = Settings {
             volume: 0,
             mouse: 9,
+            spanish: true,
         };
         assert_eq!(read(&write(&settings)), settings);
         assert_eq!(read("volume loud\nmouse\n\nnothing 3"), Settings::default());

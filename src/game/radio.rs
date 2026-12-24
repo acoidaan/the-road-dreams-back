@@ -101,7 +101,7 @@ impl Game {
         }
         let strange = strangeness(z);
         if strange > 0.85 {
-            return "WAKE".into();
+            return said("wake").into();
         }
         // it goes backwards after half of the trip
         let half = 2400.0;
@@ -113,12 +113,12 @@ impl Game {
     fn broken_numbers(&self) -> String {
         const LETTERS: &[u8] = b"0123456789ABCDEFHIKLNOPRSTUVXYZ?!-";
         const WORDS: [&str; 8] = [
-            "HELP", "DAD?", "4:12", "STOP", "TURN", "BACK", "NOT-", "HERE",
+            "help", "dad?", "4:12", "stop", "turn", "back", "not-", "here",
         ];
         let moment = (self.time / 1.7) as i32;
         let in_word = self.time / 1.7 % 1.0;
         if salted(moment, 150) < 0.4 && in_word < 0.55 {
-            return WORDS[(salted(moment, 151) * 7.99) as usize].into();
+            return said(WORDS[(salted(moment, 151) * 7.99) as usize]).into();
         }
         (0..4)
             .map(|i| {

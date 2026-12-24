@@ -19,6 +19,7 @@ mod grass;
 mod ground;
 mod icon;
 mod input;
+mod labels;
 mod light;
 mod matches;
 mod mood;
@@ -39,6 +40,8 @@ mod settings;
 mod shapes;
 mod sights;
 mod sky;
+mod snacks;
+mod spanish;
 mod sprite;
 mod story;
 mod surface;
@@ -69,13 +72,19 @@ fn main() {
     println!("trip {seed}");
 
     cast::paint_everyone();
+    snacks::print_everything();
     let sound = synth::Shared::new(seed);
     let mut speakers = audio::Speakers::new(sound.clone());
 
+    let mut settings = settings::load();
+    // the signs are written when the world is built
+    spanish::choose(settings.spanish);
     let mut game = game::Game::new(WIDTH, HEIGHT, seed, sound, dreams::load());
-    game.settings = settings::load();
+    game.settings = settings;
+    let mut kept = dreams::load_kept();
+    game.bring_back(kept.clone());
+    game.wait_at_the_stop();
     let mut remembered = game.dreams().len();
-    let mut settings = game.settings;
     // everything inside runs once per frame, dt is how long the last one took in seconds
     window::run(
         "the road dreams back",
@@ -85,6 +94,14 @@ fn main() {
         move |pixels, input, dt| {
             game.frame(pixels, input, dt);
             speakers.check(dt);
+            if game.has_forgotten() {
+                dreams::forget();
+                remembered = 0;
+            }
+            if game.kept() != kept {
+                kept = game.kept();
+                dreams::save_kept(&kept);
+            }
             if game.dreams().len() != remembered {
                 dreams::save(game.dreams(), remembered);
                 remembered = game.dreams().len();

@@ -46,7 +46,7 @@ impl Game {
 
     /// your body, when you are not driving
     pub(super) fn draw_yourself(&self, screen: &mut Screen, view: &View) {
-        if self.story.ending.is_some() || self.lost.is_some() {
+        if self.story.ending.is_some() || self.lost.is_some() || self.stop.is_some() {
             return;
         }
         if let Some(rest) = &self.resting {

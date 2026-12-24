@@ -6,6 +6,7 @@ use crate::light::Light;
 use crate::places::{Thing, Use};
 use crate::road::{road_center, road_heading};
 use crate::shapes::Model;
+use crate::spanish::said;
 use crate::surface::{BOARDS, CLOTH, RUSTY};
 use crate::triangles::{GLOW, Screen};
 use crate::vec3::{Basis, UP, Vec3, vec3};
@@ -469,7 +470,7 @@ fn door() -> Barrier {
     }
     fence.soft_block(vec3(0.0, 3.0, 0.0), vec3(4.4, 0.3, 0.34), 0.04, PALE);
     fence.letters(
-        "KNOCK",
+        said("KNOCK"),
         vec3(-0.72, 3.08, -0.18),
         vec3(1.0, 0.0, 0.0),
         UP,

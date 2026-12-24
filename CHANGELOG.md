@@ -1,5 +1,20 @@
 # Changes
 
+## 0.1.4
+
+### New
+
+- The game starts in the bus stop, with a menu: continue, new game, options, language and leave. The stop changes with how the last dream ended and with what you remember.
+- Everything can be read in Spanish, also the signs. The language is in the menu and in the settings.
+- What you remember, what you carry and what you have answered are kept when you close the game.
+- The shops sell Munchitos, Ambrosías Tirma and Clipper.
+- The second gas station is a HiperDino.
+
+### Better
+
+- The car is drawn at the same time as the rest, and the light is shared better between the cores.
+- While the dream waits in the settings, nothing is drawn again until something changes.
+
 ## 0.1.3
 
 ### Fixed

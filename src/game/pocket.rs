@@ -99,9 +99,9 @@ impl Game {
         for part in Part::ALL {
             let branch = if part.needs().is_some() { "  - " } else { "" };
             let line = if self.has(part) {
-                (format!("{branch}{}", part.name()), TEXT)
+                (format!("{branch}{}", said(part.name())), TEXT)
             } else if part.needs().is_none_or(|tool| self.has(tool)) {
-                (format!("{branch}{}", part.hint()), SOFT)
+                (format!("{branch}{}", said(part.hint())), SOFT)
             } else {
                 (format!("{branch}? ? ?"), SOFT)
             };
@@ -135,7 +135,8 @@ impl Game {
 
     /// only what is behind the words gets dark
     fn write_list(&self, pixels: &mut [u32], left: usize, lines: &[(String, u32)]) {
-        let longest = lines.iter().map(|line| line.0.len()).max().unwrap_or(0);
+        let long = |line: &(String, u32)| said(&line.0).chars().count();
+        let longest = lines.iter().map(long).max().unwrap_or(0);
         let wide = left..left + 16 + longest * LETTER;
         darken(pixels, self.width, wide, LINE * (lines.len() + 1));
         for (i, (line, color)) in lines.iter().enumerate() {

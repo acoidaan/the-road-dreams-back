@@ -6,6 +6,7 @@ mod pause;
 mod pocket;
 mod radio;
 mod scenes;
+mod stop;
 mod tale;
 mod yourself;
 
@@ -15,6 +16,7 @@ use crate::camera::{Camera, View};
 use crate::car::{self, Car};
 use crate::cast::{self, Figure, Who};
 use crate::crows::Crows;
+use crate::dreams::Kept;
 use crate::furniture;
 use crate::grass::Grass;
 use crate::ground;
@@ -36,10 +38,11 @@ use crate::scarecrows::Scarecrows;
 use crate::settings::Settings;
 use crate::shapes::Model;
 use crate::sights::Sights;
+use crate::spanish::{self, said};
 use crate::story::{Ending, Question, Story};
 use crate::synth::{Event, Shared, Surface};
 use crate::television::{Channel, Television};
-use crate::text::{LETTER, LINE, write, write_centered};
+use crate::text::{LETTER, LINE, write, write_big, write_centered};
 use crate::trees::{self, Forest};
 use crate::triangles::{GLOW, MIRROR, PAINT, Screen};
 use crate::vec3::{Basis, UP, Vec3, vec3};
@@ -52,6 +55,7 @@ use scenes::*;
 use std::f32::consts::{PI, TAU};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
+use stop::Stop;
 use tale::Room;
 use winit::keyboard::KeyCode;
 
@@ -64,6 +68,8 @@ const REACH: f32 = 2.3;
 /// the same for something big that moves away while you push it
 const PUSH_REACH: f32 = 3.0;
 const PHONE_REACH: f32 = 1.35;
+/// from this close a shop has all its colors, in meters
+const SHOP_COLORS: f32 = 70.0;
 /// how long the title stays, in seconds
 const TITLE_TIME: f32 = 4.5;
 /// how long the world takes to disappear at the end, in seconds
@@ -224,6 +230,10 @@ pub struct Game {
     pause: Option<usize>,
     /// the player wants to close the game
     leaving: bool,
+    /// the menu, only before the first dream
+    stop: Option<Stop>,
+    /// a new game has started, what is saved has to go
+    forgotten: bool,
     /// how much the view trembles after a hit, from 0 to 1
     shake: f32,
     /// furthest point of the trip so far
@@ -333,6 +343,8 @@ impl Game {
             settings: Settings::default(),
             pause: None,
             leaving: false,
+            stop: None,
+            forgotten: false,
             shake: 0.0,
             reached: 0.0,
             posts: Posts::new(),
@@ -371,39 +383,62 @@ impl Game {
         // the next trip is born from this one
         let seed = (salted(self.trip as i32, 130) * u32::MAX as f32) as u32;
         let (trip, time) = (self.trip + 1, self.time);
-        let (found, answers) = match self.story.ending {
-            Some(Ending::Awake) => Default::default(),
-            _ => (
-                std::mem::take(&mut self.story.found),
-                std::mem::take(&mut self.story.answers),
-            ),
-        };
-        // each dream has another car, so everything goes back to your pocket
-        let mut parts = std::mem::take(&mut self.parts);
-        parts.iter_mut().for_each(|part| part.1 = false);
-        match self.story.ending {
-            Some(Ending::Awake) => parts.clear(),
-            // it was in the car
-            Some(Ending::Stolen) => parts.retain(|part| part.0 == Part::Screwdriver),
-            _ => {}
-        }
+        let kept = self.kept();
         let dreams = std::mem::take(&mut self.dreams);
         let (settings, pocket_known) = (self.settings, self.pocket_known);
         *self = Game::new(self.width, self.height, seed, self.sound.clone(), dreams);
         (self.trip, self.time, self.title) = (trip, time, 1.5);
         (self.settings, self.pocket_known) = (settings, pocket_known);
-        self.corrected = found.len();
-        (self.story.found, self.story.answers, self.parts) = (found, answers, parts);
+        self.bring_back(kept);
         self.wake_up();
+    }
+
+    /// what the next dream starts with, only waking up for real makes you forget
+    pub fn kept(&self) -> Kept {
+        let ending = self.story.ending;
+        if ending == Some(Ending::Awake) {
+            return Kept::default();
+        }
+        let mut parts: Vec<Part> = self.parts.iter().map(|part| part.0).collect();
+        if ending == Some(Ending::Stolen) {
+            // the rest was in the car
+            parts.retain(|&part| part == Part::Screwdriver);
+        }
+        Kept {
+            found: self.story.found.clone(),
+            answers: self.story.answers.clone(),
+            parts,
+        }
+    }
+
+    pub fn bring_back(&mut self, kept: Kept) {
+        // the radio already knows
+        self.corrected = kept.found.len();
+        (self.story.found, self.story.answers) = (kept.found, kept.answers);
+        // each dream has another car, so everything goes back to your pocket
+        self.parts = kept.parts.into_iter().map(|part| (part, false)).collect();
+    }
+
+    /// true once, after a new game starts
+    pub fn has_forgotten(&mut self) -> bool {
+        std::mem::take(&mut self.forgotten)
     }
 
     /// move everything one frame and draw it, dt is the duration of the frame in seconds
     pub fn frame(&mut self, pixels: &mut [u32], input: &Input, dt: f32) {
+        // nothing moves in the settings until a key is pressed, the last picture is still good
+        let still = self.is_paused() && input.pressed.is_empty();
         self.update(input, dt);
-        self.draw(pixels);
+        if !still {
+            self.draw(pixels);
+        }
     }
 
     fn update(&mut self, input: &Input, dt: f32) {
+        spanish::choose(self.settings.spanish);
+        if self.use_stop(input, dt) {
+            return;
+        }
         if self.use_pause(input) {
             // the sound goes on, or you couldn't choose how loud it is
             self.update_sound();
@@ -887,6 +922,9 @@ impl Game {
     }
 
     fn view(&self) -> View {
+        if let Some(stop) = &self.stop {
+            return stop.view();
+        }
         let chair = self.places.iter().find_map(|place| place.chair);
         if let Some(rest) = &self.resting {
             let ahead = Basis::new(rest.heading, 0.0).forward * 0.1;
@@ -1276,25 +1314,29 @@ impl Game {
         sound.volume.set(volume * self.settings.loudness());
     }
 
-    /// everything that can be seen. The trees take as long as all the rest, so they are drawn
-    /// at the same time, and what is close comes from outside
-    fn draw_world(&self, screen: &mut Screen, view: &View, close: impl FnOnce(&mut Screen)) {
+    /// everything that can be seen. The trees and what is close, that comes from outside, take
+    /// as long as all the rest, so they are drawn at the same time
+    fn draw_world(&self, screen: &mut Screen, view: &View, close: impl Fn(&mut Screen) + Sync) {
         let (width, height, focal) = (screen.width, screen.height, screen.focal);
         let clear = &self.sights.clear();
+        let apart = |draw: &dyn Fn(&mut Screen)| {
+            // each thread has its own trip, and its own language
+            set_seed(self.seed);
+            spanish::choose(self.settings.spanish);
+            let mut screen = Screen::new(width, height, focal);
+            draw(&mut screen);
+            screen
+        };
+        let trees = |half| apart(&|screen| self.forest.draw(screen, view, clear, half));
         std::thread::scope(|scope| {
-            let woods = [0, 1].map(|half| {
-                scope.spawn(move || {
-                    // each thread has its own trip
-                    set_seed(self.seed);
-                    let mut woods = Screen::new(width, height, focal);
-                    self.forest.draw(&mut woods, view, clear, half);
-                    woods
-                })
-            });
+            let parts = [
+                scope.spawn(|| apart(&close)),
+                scope.spawn(|| trees(0)),
+                scope.spawn(|| trees(1)),
+            ];
             self.draw_things(screen, view, clear);
-            close(screen);
-            for half in woods {
-                screen.join(&half.join().unwrap());
+            for part in parts {
+                screen.join(&part.join().unwrap());
             }
         });
     }
@@ -1305,6 +1347,9 @@ impl Game {
         screen.clear();
         for place in &self.places {
             screen.model(view, &place.model.triangles, Vec3::default(), &still);
+            for picture in &place.model.pictures {
+                picture.draw(screen, view);
+            }
             place.draw_people(screen, view);
             for thing in &place.things {
                 screen.model(view, &thing.model.triangles, thing.at, &still);
@@ -1442,7 +1487,11 @@ impl Game {
         );
         view.basis = view.basis.turn(&tremble);
         view.bend = breath * BEND * smooth((mood.strange - 0.3) * 1.6);
-        self.palette.update(&mood);
+        let shop = self.places.iter().any(|place| {
+            matches!(place.kind, Kind::GasStation(_))
+                && (place.center - view.eye).length() < SHOP_COLORS
+        });
+        self.palette.update(&mood, shop);
         let clock = (self.time, pulse);
         let mut lights = self.lights(pulse);
         let end = self.night.as_ref().and_then(Night::in_the_road);
@@ -1467,6 +1516,9 @@ impl Game {
             });
         }
 
+        let (things, lamps, people) = self.stop_things();
+        lights.extend(lamps);
+
         // the screens are taken out so the rest of the game can be read while drawing
         let mut screen = std::mem::replace(&mut self.screen, Screen::new(0, 0, 1.0));
         self.draw_world(&mut screen, &view, |screen| {
@@ -1475,6 +1527,11 @@ impl Game {
             } else {
                 self.car.draw(screen, &view);
                 self.draw_yourself(screen, &view);
+            }
+            let still = Basis::new(0.0, 0.0);
+            screen.model(&view, &things.triangles, Vec3::default(), &still);
+            for figure in &people {
+                figure.draw(screen, &view);
             }
         });
         if let Some(table) = &self.table {
@@ -1486,6 +1543,9 @@ impl Game {
         }
         self.screen = screen;
 
+        if self.draw_stop(pixels) {
+            return;
+        }
         self.close_eyes(pixels);
         if self.draw_pause(pixels) {
             return;
@@ -1689,7 +1749,9 @@ impl Game {
         let night = self.night.as_ref().map_or(self.sleepy, |night| night.lids);
         let night = night::shut(night);
         let shut = (blink.max(swap).max(bed) * 1.6).max(night);
-        let open = self.player.eyes_open() * (1.0 - shut.max(0.0)).max(0.0);
+        let awake = self.stop.as_ref();
+        let awake = awake.map_or_else(|| self.player.eyes_open(), Stop::lids);
+        let open = awake * (1.0 - shut.max(0.0)).max(0.0);
         let middle = self.height as f32 / 2.0;
         for y in 0..self.height {
             let away = ((y as f32 + 0.5 - middle) / middle).abs();
@@ -1748,13 +1810,14 @@ impl Game {
             if let Some(line) = question.lines().last() {
                 center(bottom - LINE * 2, line, SOFT);
             }
-            center(bottom - LINE, &format!("[1]  {always}"), TEXT);
-            center(bottom, &format!("[2]  {honest}"), TEXT);
+            center(bottom - LINE, &format!("[1]  {}", said(always)), TEXT);
+            center(bottom, &format!("[2]  {}", said(honest)), TEXT);
             return;
         }
         if let Some(table) = &self.table {
             let (lit, duds) = table.left();
-            let counts = format!("{lit} WILL LIGHT. {duds} WON'T.");
+            let (light, not) = (said("WILL LIGHT"), said("WON'T"));
+            let counts = format!("{lit} {light}. {duds} {not}.");
             match table.phase {
                 Phase::Deal => center(bottom, &counts, TEXT),
                 Phase::Choose if table.turn == Side::You => {
@@ -1763,12 +1826,11 @@ impl Game {
                         Some(false) => center(bottom - LINE, "IT SOUNDS HOLLOW", SOFT),
                         None => {}
                     }
-                    let shake = if table.can_shake() {
-                        "   SPACE  SHAKE IT"
-                    } else {
-                        ""
-                    };
-                    let keys = format!("W  HIS FACE   S  YOUR FACE{shake}");
+                    let (his, yours) = (said("HIS FACE"), said("YOUR FACE"));
+                    let mut keys = format!("W  {his}   S  {yours}");
+                    if table.can_shake() {
+                        keys += &format!("   {}  {}", said("SPACE"), said("SHAKE IT"));
+                    }
                     center(bottom, &keys, TEXT);
                 }
                 Phase::Choose => center(bottom, "HE IS THINKING", SOFT),
@@ -1796,7 +1858,11 @@ impl Game {
                 Use::Move(number) if self.barriers[number].heavy => "HOLD ",
                 _ => "",
             };
-            center(bottom, &format!("[{hold}E]  {}", target.prompt), TEXT);
+            center(
+                bottom,
+                &format!("[{}E]  {}", said(hold), said(target.prompt)),
+                TEXT,
+            );
         } else if self.player.is_driving() {
             let new = self.trip == 0 && self.car.position < 12.0;
             if new && self.car.speed < 1.0 {
@@ -1833,21 +1899,24 @@ impl Game {
         }
         if let Some(ending) = self.story.ending {
             center(middle - LINE * 5, ending.name(), TEXT);
+            let of = said("OF");
             let known = format!(
-                "{} OF {MEMORIES} REMEMBERED     {} OF {} DREAMED",
+                "{} {of} {MEMORIES} {}     {} {of} {} {}",
                 self.story.found.len(),
+                said("REMEMBERED"),
                 self.dreamed(),
-                Ending::ALL.len()
+                Ending::ALL.len(),
+                said("DREAMED")
             );
             center(middle - LINE * 3, &known, SOFT);
             // the ones that have not been dreamed yet have no name
             let seen = |one: &Ending| self.dreams.contains(one);
             for (i, one) in Ending::ALL.iter().enumerate() {
-                let name = if seen(one) { one.name() } else { "- - -" };
+                let name = if seen(one) { said(one.name()) } else { "- - -" };
                 let half = Ending::ALL.len().div_ceil(2);
                 // two columns, to the sides of the middle
                 let column = self.width / 2 - 66 + i / half * 132;
-                let left = column - name.len() * LETTER / 2;
+                let left = column - name.chars().count() * LETTER / 2;
                 let y = middle - LINE + LINE * (i % half);
                 write(pixels, self.width, (left, y), name, SOFT);
             }

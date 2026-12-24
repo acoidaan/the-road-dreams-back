@@ -1,9 +1,21 @@
-use crate::story::Ending;
+use crate::parts::Part;
+use crate::places::Memory;
+use crate::story::{Ending, Question};
 use std::fs::File;
 use std::io::{Result, Write};
 use std::path::{Path, PathBuf};
 
 const FILE: &str = "dreams.txt";
+const MEMORY: &str = "memory.txt";
+
+/// what goes with you from one dream to the next one
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Kept {
+    pub found: Vec<Memory>,
+    /// true if it was honest
+    pub answers: Vec<(Question, bool)>,
+    pub parts: Vec<Part>,
+}
 
 /// what is saved goes here, or nothing if the system doesn't say where to keep things
 fn file(name: &str) -> Option<PathBuf> {
@@ -55,6 +67,62 @@ pub fn save(dreams: &[Ending], count: usize) {
     }
 }
 
+pub fn load_kept() -> Kept {
+    read_kept(&recall(MEMORY))
+}
+
+pub fn save_kept(kept: &Kept) {
+    keep(MEMORY, &write_kept(kept));
+}
+
+/// a new game starts without endings
+pub fn forget() {
+    keep(FILE, "");
+}
+
+/// one thing in each line
+fn write_kept(kept: &Kept) -> String {
+    let found = kept.found.iter().map(|one| format!("memory {one:?}\n"));
+    let said = |(one, honest): &(Question, bool)| format!("answer {one:?} {honest}\n");
+    let parts = kept.parts.iter().map(|one| format!("part {one:?}\n"));
+    found
+        .chain(kept.answers.iter().map(said))
+        .chain(parts)
+        .collect()
+}
+
+/// lines that can't be understood are ignored, and nothing is kept twice
+fn read_kept(text: &str) -> Kept {
+    let mut kept = Kept::default();
+    for line in text.lines() {
+        let words: Vec<&str> = line.split_whitespace().collect();
+        match words[..] {
+            ["memory", name] => {
+                let one = Memory::ALL
+                    .into_iter()
+                    .find(|one| format!("{one:?}") == name);
+                kept.found
+                    .extend(one.filter(|one| !kept.found.contains(one)));
+            }
+            ["answer", name, honest @ ("true" | "false")] => {
+                let new = |one: &Question| kept.answers.iter().all(|said| said.0 != *one);
+                let one = Question::ALL
+                    .into_iter()
+                    .find(|one| format!("{one:?}") == name);
+                let one = one.filter(new).map(|one| (one, honest == "true"));
+                kept.answers.extend(one);
+            }
+            ["part", name] => {
+                let one = Part::ALL.into_iter().find(|one| format!("{one:?}") == name);
+                kept.parts
+                    .extend(one.filter(|one| !kept.parts.contains(one)));
+            }
+            _ => {}
+        }
+    }
+    kept
+}
+
 /// one ending in each line
 fn write(dreams: &[Ending]) -> String {
     dreams
@@ -77,5 +145,21 @@ mod tests {
     fn dreams_are_read_as_they_were_written() {
         assert_eq!(read(&write(&Ending::ALL)), Ending::ALL);
         assert_eq!(read("nothing\nTHE BED\n\n"), [Ending::Bed]);
+    }
+
+    #[test]
+    fn what_you_keep_is_read_as_it_was_written() {
+        let kept = Kept {
+            found: Memory::ALL.to_vec(),
+            answers: Question::ALL
+                .map(|one| (one, one == Question::Toll))
+                .to_vec(),
+            parts: Part::ALL.to_vec(),
+        };
+        let text = write_kept(&kept);
+        assert_eq!(read_kept(&text), kept);
+        assert_eq!(read_kept(&text.repeat(2)), kept);
+        let broken = "memory\nmemory Nothing\nanswer Call maybe\npart Radar Radar\n\nTape";
+        assert_eq!(read_kept(broken), Kept::default());
     }
 }

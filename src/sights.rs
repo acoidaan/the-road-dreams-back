@@ -13,6 +13,7 @@ use crate::places::{Thing, Use};
 use crate::random::{salted, smooth};
 use crate::road::{PLACE_EVERY, STRETCH, road_center};
 use crate::shapes::{Model, Slice};
+use crate::spanish::said;
 use crate::surface::{BARK, BOARDS, BRICK, PLASTER, RUSTY, TILES};
 use crate::television::Television;
 use crate::triangles::{GLOW, PAINT, STATIC, Screen};
@@ -2122,8 +2123,10 @@ fn billboard(model: &mut Model, index: i32, strange: f32) {
         );
     }
     for (line, y) in lines.iter().zip([3.9, 2.95]) {
-        let dot = (5.8 / (line.len() * 6) as f32).min(0.09);
-        let left = -((line.len() * 6 - 1) as f32 * dot) / 2.0;
+        let line = said(line);
+        let long = (line.chars().count() * 6 - 1) as f32;
+        let dot = (5.8 / (long + 1.0)).min(0.09);
+        let left = -(long * dot) / 2.0;
         let (right, up) = (vec3(1.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0));
         model.letters(line, vec3(left, y, -0.09), right, up, dot, DARK);
     }

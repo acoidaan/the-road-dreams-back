@@ -6,6 +6,7 @@ use crate::input::Input;
 use crate::light::Light;
 use crate::road::{ROAD_HALF_WIDTH, road_center, road_heading};
 use crate::shapes::{Model, Slice};
+use crate::spanish::said;
 use crate::story::Ending;
 use crate::triangles::{GLASS, GLOW, MIRROR, PAINT, Screen};
 use crate::vec3::{Basis, UP, Vec3, vec3};
@@ -362,7 +363,7 @@ impl Car {
         let (right, up) = (vec3(1.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0));
         dial.letters(kilometers, start, right, up, 0.0055, GLOW | DIAL);
         dial.letters(
-            self.display,
+            said(self.display),
             vec3(-0.055, 0.658, 0.523),
             right,
             up,

@@ -8,6 +8,7 @@ use crate::sky;
 use crate::surface;
 use crate::triangles::{GLASS, GLOW, GROUND, KIND, PAINT, SKY, STATIC, Screen, bend};
 use crate::vec3::{Vec3, vec3};
+use std::sync::Mutex;
 
 /// distance where the fog starts to win, in meters
 const FOG: f32 = 58.0;
@@ -21,6 +22,8 @@ const MOONLIGHT: f32 = 0.34;
 
 /// more cores than this don't help, starting them takes longer
 const MAX_CORES: usize = 8;
+/// rows that a core takes each time. The sky is faster than the ground, so who ends takes more
+const ROWS: usize = 6;
 
 /// something that lights what is around it
 #[derive(Clone, Copy)]
@@ -93,12 +96,10 @@ pub fn resolve(
         })
         .collect();
 
-    // the rows don't depend on each other, so each core takes some of them
+    // the rows don't depend on each other, so each core takes some of them until there are no more
     let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get().min(MAX_CORES));
-    let rows = screen.height.div_ceil(cores);
     let seed = random::seed();
     let paint = |start: usize, pixels: &mut [u32]| {
-        random::set_seed(seed);
         for (i, pixel) in pixels.iter_mut().enumerate() {
             let i = start * screen.width + i;
             let (x, y) = (i % screen.width, i / screen.width);
@@ -221,10 +222,18 @@ pub fn resolve(
             *pixel = palette.pick(color, x, y);
         }
     };
-    let paint = &paint;
+    let left = Mutex::new(pixels.chunks_mut(ROWS * screen.width).enumerate());
+    let work = || {
+        random::set_seed(seed);
+        loop {
+            let next = left.lock().unwrap().next();
+            let Some((part, pixels)) = next else { break };
+            paint(part * ROWS, pixels);
+        }
+    };
     std::thread::scope(|scope| {
-        for (part, pixels) in pixels.chunks_mut(rows * screen.width).enumerate() {
-            scope.spawn(move || paint(part * rows, pixels));
+        for _ in 0..cores {
+            scope.spawn(work);
         }
     });
 }

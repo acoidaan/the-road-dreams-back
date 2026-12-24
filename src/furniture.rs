@@ -1,6 +1,9 @@
+use crate::oddities;
 use crate::places::Memory;
 use crate::random::salted;
 use crate::shapes::{Model, Slice};
+use crate::snacks;
+use crate::spanish::said;
 use crate::surface::{BOARDS, CLOTH, CONCRETE, PLASTER, RUSTY, SHEET};
 use crate::triangles::{GLASS, GLOW, PAINT};
 use crate::vec3::{Basis, UP, Vec3, vec3};
@@ -284,11 +287,11 @@ pub fn pump(number: &str, k: f32) -> Model {
                     0.0175,
                     GLOW | WARM,
                 );
-                m.letters(
+                oddities::text(
+                    m,
                     "LITERS",
-                    vec3(0.2, 1.185, 0.27),
-                    -RIGHT,
-                    UP,
+                    vec3(0.086, 1.2078, 0.27),
+                    0.4,
                     0.0065,
                     GLOW | 0x009A96A0,
                 );
@@ -472,8 +475,8 @@ pub fn drinks_machine() -> Model {
             m.soft_block(at, vec3(0.045, 0.045, 0.014), 0.004, GLOW | WARM);
         }
         m.letters(
-            "COLD",
-            vec3(0.23, 1.735, 0.38),
+            "CLIPPER",
+            vec3(0.4, 1.735, 0.38),
             -RIGHT,
             UP,
             0.0135,
@@ -506,7 +509,7 @@ pub fn ice_box() -> Model {
                 STEEL,
             );
         }
-        m.letters("ICE", vec3(0.2, 1.14, 0.385), -RIGHT, UP, 0.022, 0x00345C80);
+        oddities::text(m, "ICE", vec3(0.013, 1.217, 0.385), 0.4, 0.022, 0x00345C80);
     })
 }
 
@@ -520,7 +523,8 @@ fn goods(m: &mut Model, at: Vec3, long: f32, salt: i32) {
             0x00A03830, 0x00C89040, 0x00B8B0A0, 0x00507868, 0x00584C80, 0x00885030,
         ][(random(320) * 5.99) as usize];
         let here = at + vec3(x + 0.05, 0.0, (random(321) - 0.5) * 0.06);
-        x += match (random(322) * 5.0) as i32 {
+        let still = Basis::new(0.0, 0.0);
+        x += match (random(322) * 8.0) as i32 {
             // nothing
             0 => 0.12,
             // tins, one over the other
@@ -547,6 +551,21 @@ fn goods(m: &mut Model, at: Vec3, long: f32, salt: i32) {
                     (0.0, 0.235),
                 ];
                 m.turned(here, &bottle, 8, PAINT | color);
+                0.09
+            }
+            4 => {
+                m.add(&snacks::munchitos(), here + RIGHT * 0.06, &still);
+                0.22
+            }
+            5 => {
+                for k in 0..1 + (random(323) * 1.9) as i32 {
+                    let at = here + vec3(0.1, k as f32 * 0.131, 0.0);
+                    m.add(&snacks::ambrosias(), at, &still);
+                }
+                0.31
+            }
+            6 => {
+                m.add(&snacks::clipper(false), here, &still);
                 0.09
             }
             _ => {
@@ -626,11 +645,11 @@ pub fn fridge(doors: i32) -> Model {
             vec3(wide + 0.06, 0.22, 0.72),
             PAINT | 0x00505C68,
         );
-        m.letters(
+        oddities::text(
+            m,
             "DRINKS",
-            vec3(0.52, 2.13, 0.365),
-            -RIGHT,
-            UP,
+            vec3(-0.005, 2.235, 0.365),
+            1.3,
             0.03,
             GLOW | COLD,
         );
@@ -657,6 +676,11 @@ pub fn fridge(doors: i32) -> Model {
             for i in 0..(wide / 0.12) as i32 {
                 let random = salted(i + k as i32 * 40, 325);
                 if random < 0.35 {
+                    continue;
+                }
+                if random > 0.6 {
+                    let at = vec3(i as f32 * 0.12 - wide / 2.0 + 0.1, y, 0.12);
+                    m.add(&snacks::clipper(true), at, &Basis::new(0.0, 0.0));
                     continue;
                 }
                 let color = [0x00A84030, 0x00489070, 0x00C09848][(random * 99.0) as usize % 3];
@@ -951,7 +975,8 @@ fn receipt() -> Model {
     let mut m = Model::default();
     m.block(vec3(0.0, -0.13, 0.0), vec3(0.14, 0.26, 0.002), PAPER);
     let mut line = |words: &str, y: f32, dot: f32| {
-        let long = (words.len() * 6 - 1) as f32 * dot;
+        let words = said(words);
+        let long = (words.chars().count() * 6 - 1) as f32 * dot;
         m.letters(words, vec3(long / 2.0, y, 0.0026), -RIGHT, UP, dot, DARK);
     };
     line("LAST GAS", 0.095, 0.0025);
@@ -1054,11 +1079,11 @@ fn drawing() -> Model {
         &[(-0.117, 0.044), (-0.11, 0.041), (-0.103, 0.044)],
         black,
     );
-    m.letters(
+    oddities::text(
+        &mut m,
         "COME BACK",
-        vec3(0.012, 0.081, 0.002),
-        -RIGHT,
-        UP,
+        vec3(-0.044, 0.0883, 0.002),
+        0.12,
         0.0021,
         blue,
     );
@@ -1497,8 +1522,10 @@ pub fn poster(lines: &[&str], wide: f32, color: u32) -> Model {
         m.block(vec3(0.0, 0.0, 0.0), vec3(wide, high, 0.008), color);
         let ink = if color == PAPER { DARK } else { PAPER };
         for (i, line) in lines.iter().enumerate() {
-            let dot = (wide * 0.86 / (line.len() * 6 - 1) as f32).min(wide * 0.032);
-            let left = (line.len() * 6 - 1) as f32 * dot / 2.0;
+            let line = said(line);
+            let long = (line.chars().count() * 6 - 1) as f32;
+            let dot = (wide * 0.86 / long).min(wide * 0.032);
+            let left = long * dot / 2.0;
             let y = high * 0.84 - i as f32 * wide * 0.3;
             m.letters(line, vec3(left, y, 0.008), -RIGHT, UP, dot, ink);
         }
@@ -1615,11 +1642,11 @@ pub fn booth() -> Model {
                     vec3(0.86, 0.16, 0.01),
                     GLOW | 0x00D8C890,
                 );
-                m.letters(
+                oddities::text(
+                    m,
                     "PHONE",
-                    vec3(0.26, 2.225, 0.584),
-                    -RIGHT,
-                    UP,
+                    vec3(-0.001, 2.288, 0.584),
+                    0.8,
                     0.018,
                     GLOW | DARK,
                 );

@@ -5,11 +5,12 @@ Everything lives in `src/`, one idea per file. A good order to read it:
 | Files | What they do |
 |---|---|
 | `main.rs`, `window.rs`, `icon.rs`, `input.rs` | open the window with its icon, read the keys and the mouse, call `Game::frame` 60 times per second |
-| `dreams.rs`, `settings.rs` | the endings of other days and what the player prefers, saved in small text files |
-| `game.rs` | joins all the pieces: moves everything, checks what can be used, draws in order. `game/scenes.rs` has the moments you don't control, `game/alone.rs` what the road does so you stay close to the car, `game/radio.rs` the radio and the counter, `game/news.rs` what the radio tells about you, `game/pocket.rs` what you carry, `game/pause.rs` the settings and the controls, `game/yourself.rs` your body, `game/debug.rs` the testing menu, and `game/tests.rs` a bot that plays |
+| `dreams.rs`, `settings.rs` | the endings of other days, what you keep between dreams and what the player prefers, saved in small text files |
+| `game.rs` | joins all the pieces: moves everything, checks what can be used, draws in order. `game/scenes.rs` has the moments you don't control, `game/alone.rs` what the road does so you stay close to the car, `game/radio.rs` the radio and the counter, `game/news.rs` what the radio tells about you, `game/pocket.rs` what you carry, `game/stop.rs` the menu, that is the bus stop where every dream starts, `game/pause.rs` the settings and the controls, `game/yourself.rs` your body, `game/debug.rs` the testing menu, and `game/tests.rs` a bot that plays |
 | `vec3.rs`, `camera.rs` | points and directions, and turning them |
 | `triangles.rs`, `shapes.rs`, `surface.rs` | the renderer: triangles with depth, the shapes made of them, and textures like brick or bark |
 | `sprite.rs`, `cast.rs`, `giants.rs` | flat drawings painted by code, and everyone who is drawn that way |
+| `labels.rs`, `snacks.rs` | the packets of the shops, painted by code like a real print, and the bodies that go behind |
 | `light.rs`, `mood.rs`, `palette.rs`, `sky.rs` | lamps, fog, colors of each part of the trip, dithering, clouds and the moon |
 | `random.rs`, `road.rs`, `ground.rs` | the seed, where the road goes, the shape and the color of the land |
 | `biome.rs` | the seven lands and where each one starts |
@@ -20,6 +21,7 @@ Everything lives in `src/`, one idea per file. A good order to read it:
 | `player.rs`, `car.rs`, `body.rs` | the two ways to move, and the arms and legs you see |
 | `parts.rs` | the pieces that go from a broken car to yours |
 | `story.rs`, `matches.rs`, `text.rs` | memories, endings, the game at the toll, and the letters |
+| `spanish.rs` | what each text says in Spanish. The code is written in English and `said` translates it at the last moment, when it is drawn or built. A test finds the texts that are missing |
 | `music.rs` | the composer: which notes come next |
 | `ambience.rs` | what sounds all the time in each land |
 | `synth.rs`, `audio.rs` | instruments, engine, steps and noises, and the thread that plays them |
@@ -34,13 +36,15 @@ Chance alone would leave most of the trips without a pier, so the marsh always h
 
 ## Drawing a frame
 
-1. Everything becomes triangles. Each pixel keeps a color, what it is made of, and how close it is, so the order doesn't matter. That is why the trees can be drawn by two more threads, each one on its own screen, and joined at the end.
+1. Everything becomes triangles. Each pixel keeps a color, what it is made of, and how close it is, so the order doesn't matter. That is why the trees and the car can be drawn by three more threads, each one on its own screen, and joined at the end.
 2. `resolve` goes over the pixels once. From the closeness it gets back the point of the world, and there it adds the ground texture, the lamps and the fog.
-3. The palette chooses one of 26 colors. Dithering pushes neighbouring pixels in different directions to imitate the colors in between.
+3. The palette chooses one of 26 colors, and close to a shop there are 17 more for the brands. Dithering pushes neighbouring pixels in different directions to imitate the colors in between.
 
 The window opens with the biggest whole number of screen pixels for each pixel of the game that fits. If it loses the focus, the game waits in the settings.
 
 People are drawings that always face you, painted once with ovals, lines and folds. The painting happens in another thread when the game starts.
+
+What is sold in the shops is painted the same way, but much bigger, with thick strokes for the letters and a height for the folds of the plastic. Each drawing keeps copies of half its size, and the one that fits its distance is used, so the letters don't shake.
 
 The mirror is a second, tiny screen looking backwards. Each pixel of the glass bounces the ray and looks up its color there.
 

@@ -15,10 +15,12 @@ const KEYS: [(&str, &str); 9] = [
     ("F11", "FULL SCREEN"),
     ("ESC", "GO BACK"),
 ];
+/// each one in its own words
+pub(super) const LANGUAGES: [&str; 2] = ["ENGLISH", "ESPAÑOL"];
 /// where the second column starts, in pixels
 const COLUMN: usize = 20 + LETTER * 10;
-/// the volume, the mouse and the way out
-const LINES: usize = 3;
+/// the volume, the mouse, the language and the way out
+const LINES: usize = 4;
 
 impl Game {
     pub(super) fn is_paused(&self) -> bool {
@@ -29,6 +31,8 @@ impl Game {
     pub fn next(&self) -> Next {
         match self.pause {
             _ if self.leaving => Next::Leave,
+            // the mouse is free in the menu too
+            _ if self.stop.is_some() => Next::Wait,
             Some(_) => Next::Wait,
             None => Next::Play,
         }
@@ -55,9 +59,25 @@ impl Game {
             self.leaving = pressed(KeyCode::Enter, KeyCode::KeyE);
             return true;
         }
+        let line = *line;
+        self.change_setting(line, input);
+        true
+    }
+
+    /// the volume, the mouse or the language, with the keys that go to the sides
+    pub(super) fn change_setting(&mut self, line: usize, input: &Input) {
+        let pressed = |one, other| input.was_pressed(one) || input.was_pressed(other);
         let less = pressed(KeyCode::ArrowLeft, KeyCode::KeyA) as u32;
         let more = pressed(KeyCode::ArrowRight, KeyCode::KeyD) as u32;
-        let (value, least) = match *line {
+        if line == 2 {
+            if less + more > 0 {
+                self.settings.spanish = !self.settings.spanish;
+                spanish::choose(self.settings.spanish);
+                self.sound.play(Event::Click);
+            }
+            return;
+        }
+        let (value, least) = match line {
             0 => (&mut self.settings.volume, 0),
             _ => (&mut self.settings.mouse, 1),
         };
@@ -66,7 +86,16 @@ impl Game {
             *value = new;
             self.sound.play(Event::Click);
         }
-        true
+    }
+
+    /// what each key does, from a row of the screen down
+    pub(super) fn write_keys(&self, pixels: &mut [u32], row: usize) {
+        write(pixels, self.width, (20, row * LINE), "CONTROLS", TITLE);
+        for (i, (key, what)) in KEYS.into_iter().enumerate() {
+            let y = (row + 1 + i) * LINE;
+            write(pixels, self.width, (20, y), key, SOFT);
+            write(pixels, self.width, (COLUMN, y), what, SOFT);
+        }
     }
 
     /// true if it is open, then nothing else is written
@@ -83,20 +112,17 @@ impl Game {
         };
         line("SETTINGS", "", TITLE);
         let values = [
-            ("VOLUME", self.settings.volume),
-            ("MOUSE", self.settings.mouse),
+            ("VOLUME", self.settings.volume.to_string()),
+            ("MOUSE", self.settings.mouse.to_string()),
+            ("LANGUAGE", LANGUAGES[self.settings.spanish as usize].into()),
         ];
         for (i, (name, value)) in values.into_iter().enumerate() {
             let color = if i == chosen { TEXT } else { SOFT };
             line(name, &format!("< {value} >"), color);
         }
         let color = if chosen == LINES - 1 { TEXT } else { SOFT };
-        line("LEAVE", "[E]  ONLY THE ENDINGS ARE KEPT", color);
-        line("", "", SOFT);
-        line("CONTROLS", "", TITLE);
-        for (key, what) in KEYS {
-            line(key, what, SOFT);
-        }
+        line("LEAVE", "[E]  WHAT YOU REMEMBER IS KEPT", color);
+        self.write_keys(pixels, 7);
         write(pixels, self.width, (8, (2 + chosen) * LINE), ">", TEXT);
         true
     }

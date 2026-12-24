@@ -215,7 +215,7 @@ pub(super) fn hint(ending: Ending) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::text::glyph;
+    use crate::text::squares;
 
     #[test]
     fn everything_the_radio_says_fits() {
@@ -237,7 +237,7 @@ mod tests {
         for line in lines {
             assert!(line.len() * LETTER < crate::WIDTH, "too long: {line}");
             for letter in line.chars().filter(|&letter| letter != ' ') {
-                assert_ne!(glyph(letter), [0; 7], "no glyph for {letter}");
+                assert_ne!(squares(letter).count(), 0, "no glyph for {letter}");
             }
         }
     }

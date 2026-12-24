@@ -8,6 +8,8 @@ use crate::people::Crowd;
 use crate::random::{noise, salted};
 use crate::road::{PLACE_EVERY, STRETCH, road_center, road_height};
 use crate::shapes::Model;
+use crate::snacks::{self, GOLD, GREEN};
+use crate::spanish::said;
 use crate::story::Ending;
 use crate::surface::{BOARDS, BRICK, CONCRETE, PLASTER, RUSTY, SHEET, TILES};
 use crate::television::Television;
@@ -71,6 +73,17 @@ pub enum Memory {
     Drawing,
 }
 pub const MEMORIES: usize = 6;
+
+impl Memory {
+    pub const ALL: [Memory; MEMORIES] = [
+        Memory::Tape,
+        Memory::Voice,
+        Memory::Photo,
+        Memory::Receipt,
+        Memory::Name,
+        Memory::Drawing,
+    ];
+}
 
 /// what happens when using something
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -171,6 +184,11 @@ fn kind_at(index: i32) -> Kind {
     }
 }
 
+/// the size of the squares of some letters, smaller if they are wider than their board
+fn fit(text: &str, wide: f32, dot: f32) -> f32 {
+    dot.min(wide / (said(text).chars().count() * 6 - 1) as f32)
+}
+
 impl Place {
     /// build the place of a stop, found says what the player already has,
     /// and last how the dream before this one ended
@@ -225,6 +243,11 @@ impl Place {
         place
     }
 
+    /// 1 if it is on the right side of the road, -1 on the left
+    pub fn side(&self) -> f32 {
+        self.side
+    }
+
     /// next to the bench of the shelter
     pub fn bench(&self) -> Vec3 {
         self.point(7.2, 0.0, 1.0)
@@ -249,7 +272,7 @@ impl Place {
     // from here on, x is the distance from the middle of the road towards the place,
     // y the height, and z along the trip
 
-    fn point(&self, x: f32, y: f32, z: f32) -> Vec3 {
+    pub fn point(&self, x: f32, y: f32, z: f32) -> Vec3 {
         self.center + vec3(x * self.side, y, z)
     }
 
@@ -336,7 +359,8 @@ impl Place {
 
     /// letters read from the road
     fn sign_to_road(&mut self, text: &str, at: (f32, f32, f32), dot: f32, color: u32) {
-        let width = (text.len() * 6 - 1) as f32 * dot;
+        let text = said(text);
+        let width = (text.chars().count() * 6 - 1) as f32 * dot;
         let right = vec3(0.0, 0.0, -self.side);
         let at = self.point(at.0, at.1, at.2) - right * (width / 2.0);
         let up = vec3(0.0, 1.0, 0.0);
@@ -345,7 +369,8 @@ impl Place {
 
     /// letters read while arriving
     fn sign_to_driver(&mut self, text: &str, at: (f32, f32, f32), dot: f32, color: u32) {
-        let width = (text.len() * 6 - 1) as f32 * dot;
+        let text = said(text);
+        let width = (text.chars().count() * 6 - 1) as f32 * dot;
         let right = vec3(1.0, 0.0, 0.0);
         let at = self.point(at.0, at.1, at.2) - right * (width / 2.0);
         let up = vec3(0.0, 1.0, 0.0);
@@ -559,23 +584,42 @@ impl Place {
         let k = if visit >= 3 { 1.45 } else { 1.0 };
         self.floor((13.0, 0.0, 0.0), (17.0, 0.06, 24.0), CONCRETE | FLOOR);
 
+        // the second one belongs to a dinosaur
+        let dino = visit == 2;
+        let (pillar, edge) = if dino {
+            (PAINT | GREEN, PAPER)
+        } else {
+            (RUSTY | METAL, PLASTER | OLD)
+        };
+        let (low, high) = if dino {
+            (GOLD, PAINT | GREEN)
+        } else {
+            (GLOW | RED, GLOW | WARM)
+        };
+
         // roof over the pumps
         let roof = 4.4 * k;
         for z in [-5.0, 5.0] {
-            self.solid((9.0, 0.0, z), (0.3, roof, 0.3), RUSTY | METAL);
+            self.solid((9.0, 0.0, z), (0.3, roof, 0.3), pillar);
             self.block((9.0, 0.06, z), (0.55, 0.5, 0.55), CONCRETE | WALL);
             self.block((9.0, roof - 0.25, z), (5.5, 0.25, 0.14), RUSTY | METAL);
         }
         self.floor((9.0, roof, 0.0), (7.0, 0.14, 15.0), SHEET | WALL);
         for (x, wide) in [(5.48, 0.08), (12.52, 0.08)] {
-            self.block((x, roof - 0.04, 0.0), (wide, 0.72, 15.0), PLASTER | OLD);
+            self.block((x, roof - 0.04, 0.0), (wide, 0.72, 15.0), edge);
         }
         for z in [-7.5, 7.5] {
-            self.block((9.0, roof - 0.04, z), (7.1, 0.72, 0.08), PLASTER | OLD);
+            self.block((9.0, roof - 0.04, z), (7.1, 0.72, 0.08), edge);
         }
-        self.block((5.42, roof + 0.02, 0.0), (0.05, 0.09, 15.1), GLOW | RED);
-        self.block((5.42, roof + 0.52, 0.0), (0.05, 0.05, 15.1), GLOW | WARM);
-        self.sign_to_road("LAST GAS", (5.4, roof + 0.2, 0.0), 0.036, RED);
+        self.block((5.42, roof + 0.02, 0.0), (0.05, 0.09, 15.1), low);
+        let top = if dino { 0.64 } else { 0.52 };
+        self.block((5.42, roof + top, 0.0), (0.05, 0.05, 15.1), high);
+        if dino {
+            self.put(&snacks::name(1.25), (5.3, roof + 0.02, 1.4), (-1.0, 0.0));
+            self.put(&snacks::dino(2.9), (5.2, roof - 0.1, -3.9), (-1.0, 0.0));
+        } else {
+            self.sign_to_road("LAST GAS", (5.4, roof + 0.2, 0.0), 0.036, RED);
+        }
         for z in [-4.0, 0.0, 4.0] {
             let broken = visit == 2 && z == 0.0;
             self.block((9.0, roof - 0.06, z), (0.7, 0.08, 2.6), METAL);
@@ -636,12 +680,20 @@ impl Place {
         self.shop(visit);
         self.solid((5.4, 0.0, -10.5), (0.22, 6.0 * k, 0.22), RUSTY | METAL);
         self.solid((5.4, 0.0, -10.5), (0.8, 0.5, 0.8), BRICK | BRICKS);
-        self.block((5.4, 6.0 * k, -10.5), (3.4, 1.5, 0.24), OLD);
+        self.block(
+            (5.4, 6.0 * k, -10.5),
+            (3.4, 1.5, 0.24),
+            if dino { GLOW | 0x00B8BCB0 } else { OLD },
+        );
         for (y, high) in [(5.94, 0.08), (7.46, 0.08)] {
-            self.block((5.4, y * k, -10.5), (3.56, high, 0.34), GLOW | RED);
+            self.block((5.4, y * k, -10.5), (3.56, high, 0.34), low);
         }
-        let brand = ["GAS", "GAS", "YOU"][(visit - 1).clamp(0, 2) as usize];
-        self.sign_to_driver(brand, (5.4, 6.25 * k, -10.64), 0.15, GLOW | WARM);
+        if dino {
+            self.put(&snacks::name(0.68), (5.4, 6.4, -10.68), (0.0, -1.0));
+        } else {
+            let brand = ["GAS", "", "YOU"][(visit - 1).clamp(0, 2) as usize];
+            self.sign_to_driver(brand, (5.4, 6.25 * k, -10.64), 0.15, GLOW | WARM);
+        }
         self.block((5.4, 4.7 * k, -10.5), (2.2, 0.9, 0.14), BLACK);
         self.sign_to_driver("OIL 4.12", (5.4, 4.98 * k, -10.59), 0.038, GLOW | WARM);
 
@@ -702,13 +754,19 @@ impl Place {
 
     /// the shop of a gas station, with the door open
     fn shop(&mut self, visit: i32) {
+        let dino = visit == 2;
+        let bricks = if dino {
+            PLASTER | PAPER
+        } else {
+            BRICK | BRICKS
+        };
         let (left, right) = (-6.0, 6.0);
         self.floor((18.0, 0.0, 0.0), (6.0, 0.08, 12.0), TILES | OLD);
-        self.solid((21.0, 0.0, 0.0), (0.2, 3.2, 12.0), BRICK | BRICKS);
-        self.solid((18.0, 0.0, left), (6.0, 3.2, 0.2), BRICK | BRICKS);
-        self.solid((18.0, 0.0, right), (6.0, 3.2, 0.2), BRICK | BRICKS);
+        self.solid((21.0, 0.0, 0.0), (0.2, 3.2, 12.0), bricks);
+        self.solid((18.0, 0.0, left), (6.0, 3.2, 0.2), bricks);
+        self.solid((18.0, 0.0, right), (6.0, 3.2, 0.2), bricks);
         for z in [-3.4, 3.4] {
-            self.solid((15.0, 0.0, z), (0.2, 0.9, 5.2), BRICK | BRICKS);
+            self.solid((15.0, 0.0, z), (0.2, 0.9, 5.2), bricks);
             self.block((14.98, 0.9, z), (0.3, 0.06, 5.2), WOOD);
         }
         for z in [-6.0, -3.4, 3.4, 6.0] {
@@ -717,7 +775,11 @@ impl Place {
         for z in [-0.82, 0.82] {
             self.block((15.0, 0.0, z), (0.2, 2.6, 0.12), RUSTY | METAL);
         }
-        self.block((15.0, 2.6, 0.0), (0.2, 0.6, 12.0), PLASTER | OLD);
+        let front = if dino { PAPER } else { PLASTER | OLD };
+        self.block((15.0, 2.6, 0.0), (0.2, 0.6, 12.0), front);
+        if dino {
+            self.put(&snacks::name(1.0), (14.5, 3.42, 0.0), (-1.0, 0.0));
+        }
         // a roof that goes out over the windows, with a gutter
         self.floor((17.8, 3.2, 0.0), (6.9, 0.14, 12.5), SHEET | DIRTY);
         self.block((14.32, 3.12, 0.0), (0.12, 0.14, 12.5), RUSTY | METAL);
@@ -726,7 +788,13 @@ impl Place {
         // cloth over the windows, red and white
         for i in 0..20 {
             let z = -5.7 + i as f32 * 0.6;
-            let color = if i % 2 == 0 { RED } else { PAPER };
+            let color = if i % 2 == 1 {
+                PAPER
+            } else if dino {
+                GOLD
+            } else {
+                RED
+            };
             let p = |x: f32, y: f32, z: f32| self.point(x, y, z);
             let (high, low) = (2.98, 2.62);
             let cloth = [
@@ -761,6 +829,8 @@ impl Place {
             (0.0, -1.0),
             (3.2, 0.7),
         );
+        // the one who works here was eating
+        self.put(&snacks::ambrosia(), (18.1, 1.056, 3.8), (0.25, -1.0));
         for (z, salt) in [(-4.2, 1), (-1.9, 20)] {
             let shelf = furniture::shelf(3.4, salt + visit * 7);
             self.put_solid(&shelf, (18.4, 0.08, z), (0.0, 1.0), (3.4, 0.5));
@@ -796,6 +866,24 @@ impl Place {
             },
         );
         self.put(&furniture::clock(), (20.84, 2.45, -3.0), (-1.0, 0.0));
+        self.put_solid(
+            &snacks::stand(),
+            (16.2, 0.08, 5.6),
+            (0.0, -1.0),
+            (1.24, 0.45),
+        );
+        self.look(
+            (16.2, 1.2, 5.45),
+            "take a snack",
+            if dino {
+                &[
+                    "everything here is from the island.",
+                    "you have never told anyone about the island.",
+                ]
+            } else {
+                &["it tastes like the beach.", "the bag was already empty."]
+            },
+        );
         if visit < 3 {
             // the bell is on the counter
             let bell = (18.6 + 3.2 * 0.06 * self.side, 1.08, 3.8);
@@ -871,7 +959,7 @@ impl Place {
         // the sign says something else each time
         let name = ["OPEN", "OPEN", "NEPO"][(visit - 1).clamp(0, 2) as usize];
         self.block((14.86, 2.06, -2.6), (0.03, 0.46, 1.5), BLACK);
-        self.sign_to_road(name, (14.82, 2.14, -2.6), 0.045, GLOW | RED);
+        self.sign_to_road(name, (14.82, 2.14, -2.6), fit(name, 1.4, 0.045), GLOW | RED);
     }
 
     fn phone(&mut self) {
@@ -1097,9 +1185,11 @@ impl Place {
         }
         self.block((4.6, 2.32, -2.68), (1.36, 0.5, 0.05), BLACK);
         self.block((4.6, 2.79, -2.68), (0.05, 0.1, 0.03), METAL);
-        self.sign_to_driver("TOLL", (4.6, 2.4, -2.72), 0.05, GLOW | RED);
+        let dot = fit("TOLL", 1.26, 0.05);
+        self.sign_to_driver("TOLL", (4.6, 2.4, -2.72), dot, GLOW | RED);
         self.block((6.9, 2.04, -2.57), (2.2, 0.28, 0.03), BLACK);
-        self.sign_to_driver("ONE FACE PER CAR", (6.9, 2.1, -2.6), 0.022, PAPER);
+        let rule = "ONE FACE PER CAR";
+        self.sign_to_driver(rule, (6.9, 2.1, -2.6), fit(rule, 2.1, 0.022), PAPER);
         self.put(&furniture::clock(), (5.8, 2.15, 2.34), (0.0, -1.0));
         let faces = [(4.2, 3), (7.2, 1)];
         for (x, people) in faces {

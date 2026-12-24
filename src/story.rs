@@ -1,4 +1,5 @@
 use crate::places::{MEMORIES, Memory};
+use crate::spanish::said;
 use std::collections::VecDeque;
 
 /// letters that appear per second
@@ -340,7 +341,7 @@ pub struct Story {
 impl Story {
     pub fn say(&mut self, lines: &[&str]) {
         // a new thing interrupts the old one
-        self.queue = lines.iter().map(|line| line.to_string()).collect();
+        self.queue = lines.iter().map(|line| said(line).to_string()).collect();
         self.time = 0.0;
         self.held = false;
         self.showing = None;
@@ -503,7 +504,7 @@ impl Story {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::text::{LETTER, glyph};
+    use crate::text::{LETTER, squares};
 
     #[test]
     fn every_line_fits_and_can_be_written() {
@@ -528,7 +529,7 @@ mod tests {
         for line in lines {
             assert!(line.len() * LETTER < crate::WIDTH, "too long: {line}");
             for letter in line.chars().filter(|&letter| letter != ' ') {
-                assert_ne!(glyph(letter), [0; 7], "no glyph for {letter}");
+                assert_ne!(squares(letter).count(), 0, "no glyph for {letter}");
             }
         }
     }
