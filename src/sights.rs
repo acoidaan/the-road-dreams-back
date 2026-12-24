@@ -1069,6 +1069,14 @@ impl Sight {
                 });
                 walls.extend(row(turn.forward * -0.5, turn.forward * 0.5, 0.6));
                 light = Some((vec3(0.0, 1.8, 0.0), vec3(0.6, 0.5, 0.35), 7.0));
+                                things.push(look(
+                    vec3(0.0, 0.8, 0.0),
+                    "hold the cradle",
+                    &[
+                        "the mattress is warm.",
+                        "you hold it. it waits until you look away.",
+                    ],
+                ));
             }
             Kind::Bath => {
                 away = 7.0;
