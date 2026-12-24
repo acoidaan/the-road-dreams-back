@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>The Road Dreams Back: mapa de los finales</title>
+<meta name="description" content="Mapa y guía de los doce finales de The Road Dreams Back. Cuenta todos los secretos del juego.">
+<meta property="og:title" content="The Road Dreams Back: mapa de los finales">
+<meta property="og:description" content="Los doce finales, a cuáles puedes ir desde cada uno y cómo sacarlos. Con spoilers.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%23fbd98f'/%3E%3Ccircle cx='8' cy='8' r='4' fill='%23a11d22'/%3E%3Ccircle cx='8' cy='8' r='2' fill='%231d060b'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Pixelify+Sans:wght@600&display=swap">
+<style>
+:root{color-scheme:dark;--night:#1d060b;--moon:#fbd98f;--ink:#ffeccb;--soft:#f0c3ab}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:linear-gradient(#4a0911,#981a20) fixed;color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip}
+main{max-width:1272px;margin:auto;padding:24px 16px 36px}
+h1,h2,.n b{font-family:"Pixelify Sans","Courier New",monospace;font-weight:600;font-variant-ligatures:none;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.4vw,44px)}h2{font-size:28px;margin-bottom:12px}
+p{margin:6px 0 0;max-width:70ch}
+.play{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:28px;margin-top:18px;align-items:start}
+#board{position:relative;height:660px}
+svg{position:absolute;inset:0;width:100%;height:100%}
+.n{position:absolute;transform:translate(-50%,-50%);width:146px;height:54px;padding:3px 5px;border:2px solid var(--soft);background:var(--night);color:var(--ink);font:inherit;line-height:1.1;text-align:center;display:grid;align-content:center}
+button.n{cursor:pointer}button.n:hover{border-color:#fff}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.n b{font-size:17px}.n small{font-size:13px;color:var(--soft)}
+.n.start{background:#38303a;border-style:dashed}
+.n.off{background:#5d1219;border-color:#94505a}.n.off b{color:#dba79a;text-decoration:line-through}
+.n.if{border-style:dashed;border-color:var(--moon)}
+.n.on{background:var(--moon);border-color:var(--moon);color:var(--night)}.n.on small{color:#5b2115}
+.now{background:var(--night);padding:20px}
+dl{margin:0}dt{font-weight:700;color:var(--moon)}dd{margin:0 0 12px}
+#all{min-height:44px;padding:0 16px;border:2px solid var(--moon);background:none;color:var(--moon);font:inherit;font-weight:700;cursor:pointer}
+.note{color:var(--soft);font-size:15px;margin-top:22px}
+@media(max-width:1080px){.play{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:740px){#board{height:640px}.n{width:112px;height:58px}.n b{font-size:15px}}
+[hidden]{display:none!important}
+nav{display:flex;gap:8px;margin-bottom:20px}
+nav a{min-height:44px;padding:0 18px;display:flex;align-items:center;border:2px solid var(--moon);color:var(--moon);font-weight:700;text-decoration:none}
+nav a[aria-current=page]{background:var(--moon);color:var(--night)}
+a{color:var(--moon)}a:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.step{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
+#v-guia{max-width:1000px;margin:auto}#v-guia>h2{margin:40px 0 8px}
+#v-guia ul{padding-left:20px;margin:0;max-width:72ch}#v-guia li{margin-bottom:8px}
+article h3 small{font:400 16px "Atkinson Hyperlegible",Verdana,sans-serif;color:var(--soft);margin-left:6px}.es{margin:-6px 0 4px;color:var(--soft)}
+.count{font-size:20px;color:var(--moon)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px}.g2 section{background:var(--night);padding:20px}
+.route{padding:0;margin:16px 0 0;list-style:none;counter-reset:r;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:column;grid-template-rows:repeat(6,auto);gap:8px 20px}
+#v-guia .route li{counter-increment:r;margin:0;background:var(--night);padding:10px 14px 10px 54px;position:relative}
+.route li::before{content:counter(r);position:absolute;left:14px;top:8px;font-size:22px;font-weight:700;color:var(--moon)}
+.route a{font-weight:700}
+.mem{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}.mem div{background:var(--moon);color:var(--night);padding:14px 16px}.mem p{margin:4px 0 0}
+article{background:var(--night);padding:20px;margin-top:14px;scroll-margin-top:16px}
+article header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 20px;align-items:center}article h3{font:600 25px/1.1 "Pixelify Sans",monospace;margin:0;font-variant-ligatures:none}
+article label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}article input{width:22px;height:22px;accent-color:var(--moon)}
+article ol{padding-left:22px;margin:8px 0 12px;max-width:72ch}article p{max-width:72ch}article p b{color:var(--moon)}
+article.done h3{color:var(--moon)}
+@media(max-width:760px){.g2,.route,.mem{grid-template-columns:minmax(0,1fr)}.route{grid-auto-flow:row;grid-template-rows:none}}
+</style></head><body><main>
+<nav aria-label="Apartados"><a href="#mapa" id="t-mapa">Mapa</a><a href="#guia" id="t-guia">Guía del 100%</a></nav>
+<div id="v-mapa">
+<h1>El ojo y sus caminos</h1>
+<p id="sum" aria-live="polite"></p>
+<div class="play"><div id="board"><svg id="s" aria-hidden="true"></svg></div><div class="now" id="now" aria-live="polite"></div></div>
+</div>
+<div id="v-guia" hidden>
+<h1>Guía del 100%</h1>
+<p>Los doce finales se pueden sacar en doce sueños, con algo de suerte en LEFT BEHIND. Marca los que tengas; se guarda en este navegador.</p>
+<p class="count"><b id="count"></b></p>
+<div class="g2"><section><h2>Antes de empezar</h2><ul>
+<li><b>Puedes cerrar el juego cuando quieras.</b> Se guardan los finales, los recuerdos, las respuestas y las piezas. Al volver, elige CONTINUAR: despiertas en la parada, en un viaje distinto.</li>
+<li><b>NUEVA PARTIDA lo borra todo</b>, también los finales.</li>
+<li><b>Tab</b> (mantener) enseña lo que tienes y pistas de lo que falta.</li>
+<li><b>E</b> usa lo que miras y te sube o baja del coche casi parado. Mantén <b>E</b> para empujar.</li>
+<li><b>La llamada y el peaje son obligatorios.</b> La carretera te devuelve hasta que los hagas.</li>
+<li><b>Los otros cuatro recuerdos se pueden saltar.</b> Pasa de largo cuatro veces seguidas y la carretera se rinde.</li></ul></section>
+<section><h2>Lo que te frena en la carretera</h2><ul>
+<li><b>Gasolina, 520 m y 2080 m.</b> Coge el bidón junto a los surtidores, llénalo, vuelve al coche y pulsa E. El segundo llenado dura para siempre.</li>
+<li><b>Árbol, 1265 m.</b> Mantén E para empujarlo.</li>
+<li><b>Cama, 2360 m.</b> Igual que el árbol.</li>
+<li><b>Peaje, 2600 m.</b> Gana la partida de cerillas.</li>
+<li><b>Puerta, 3390 m.</b> Llama varias veces con E.</li></ul></section></div>
+<h2 id="ruta">La ruta más corta</h2>
+<p>El orden importa: los primeros no necesitan recuerdos, y el dibujo de la casa se deja para el final a propósito.</p>
+<p><b>Hasta el paso 11, no contestes al asiento trasero.</b> Espera 14 segundos y se callará. Si dices la verdad, cierras THE EMPTY SEAT; si mientes a las cuatro, te sale antes de tiempo.</p>
+<ol class="route" id="route"></ol>
+<h2>Los 6 recuerdos</h2>
+<div class="mem" id="mem"></div>
+<h2>Final por final</h2>
+<div id="arts"></div>
+<h2>Piezas del coche</h2>
+<p>No hacen falta para ningún final. LEFT BEHIND te quita el radar y los faros; AWAKE te quita las tres.</p>
+<ul><li><b>Destornillador:</b> en la primera gasolinera, 520 m. Sin él no puedes sacar las otras dos.</li><li><b>Radar:</b> en un coche averiado después del árbol, a unos 1365 m.</li><li><b>Faros antiniebla:</b> en otro coche averiado después del peaje, a unos 2925 m.</li></ul>
+</div>
+<p class="note">Sacado del código de la versión 0.1.4. Contiene todos los secretos de la historia. <a href="https://github.com/acoidaan/the-road-dreams-back/releases/latest">Descargar el juego</a></p>
+</main><script>{
+const $=i=>document.getElementById(i),NEXT=9,RED=10,AWAKE=11,BACK=12;
+// name, where, how, what the next dream has. the order is the one of the road, the last one is behind the start
+const E=[['LA PARADA','aquí despiertas'],
+['THE FIELD','en cualquier punto','Aléjate a pie más de 120 m de la carretera.','Algunos espantapájaros cambian de aspecto.'],
+['THE WATER','muelle','Mira al agua 3 veces desde el muelle.','Hay un rastro de agua en la parada.'],
+['THE COLD','nieve','Quédate quieto 45 segundos en la nieve.','Hay un muñeco de nieve en la parada.'],
+['LEFT BEHIND','gasolinera o casa','Deja el coche solo y sin mirarlo hasta que te lo roben. Pasa en la segunda gasolinera o, en otros viajes, en la casa.','Pierdes las piezas, salvo el destornillador.'],
+['THE BED','cama','Acuéstate en la cama que corta la carretera.','La cama ya está ocupada.'],
+['THE CHAIR','peaje','Pierde la partida de cerillas.','Quien espera en el peaje tiene tu cara.'],
+['THE GARDEN','flores','Deja que se te cierren los ojos 4 veces al conducir.','Crecen flores en la parada.'],
+['THE EMPTY SEAT','en el coche','Miente a las 4 preguntas del asiento trasero en un mismo sueño.','Hay un coche de juguete en el banco.'],
+['THE NEXT ONE','árbol','Mira al conductor del coche estrellado cuando te falte algún recuerdo.','Tu coche es el rojo.'],
+['THE RED CAR','árbol, coche rojo','Llega al árbol con el coche rojo cuando aún te falte algún recuerdo.','Hay flores en el árbol.'],
+['AWAKE','árbol, 6 recuerdos','Mira al conductor con los 6 recuerdos y aguanta despierto hasta frenar y mirar atrás.','Empiezas sin recuerdos, respuestas ni piezas.'],
+['BACKWARDS','hacia atrás','Conduce en sentido contrario y despierta a quien duerme en la parada.','Alguien duerme a tu lado en el banco.']];
+const ES=['','EL CAMPO','EL AGUA','EL FRÍO','TE QUEDAS ATRÁS','LA CAMA','LA SILLA','EL JARDÍN','EL ASIENTO VACÍO','EL SIGUIENTE','EL COCHE ROJO','DESPIERTAS','MARCHA ATRÁS'];
+let on=0;
+$('board').insertAdjacentHTML('beforeend',E.map((e,i)=>i?`<button class="n" id="n${i}"><b lang="en">${e[0]}</b><small>${e[1]}</small></button>`:`<div class="n start" id="n0"><b>${e[0]}</b><small>${e[1]}</small></div>`).join(''));
+const CHAIR=6;
+// from one ending to another: 1 yes, 0 no, 2 it depends on what you have done before.
+// to be past the toll you have won there, and he doesn't play again until you wake up
+const can=(from,to)=>to===AWAKE?2:to===RED?+(from===NEXT):to===NEXT?+(from!==NEXT):to===CHAIR?(from>6&&from<11?0:from===0||from===AWAKE?1:2):1;
+const why=(from,to)=>to===RED?'antes, THE NEXT ONE':to===NEXT?'cerrado ahora':to===CHAIR?(can(from,to)?'si no has ganado':'ya has ganado'):'si tienes los 6 recuerdos';
+function draw(){
+ if(!$('board').clientWidth)return;
+ const W=$('board').clientWidth,H=$('board').clientHeight,big=W>=720,w=big?146:112,h=big?54:58,cx=W/2,cy=H/2+(big?0:24),r=big?92:Math.min(52,(W-2*w)/2-22);
+ const P=E.map((_,i)=>{
+  if(big){const a=-Math.PI/2+i*2*Math.PI/13;return[cx+Math.cos(a)*(W/2-w/2-4),cy+Math.sin(a)*(H/2-h/2-4)]}
+  if(!i)return[cx,h/2+2];
+  const row=i<7?i-1:12-i;return[i<7?W-w/2:w/2,118+row*(H-118-h/2-4)/5]});
+ P.forEach((p,i)=>{const n=$('n'+i);n.style.left=p[0]+'px';n.style.top=p[1]+'px';if(!i)return;
+  const me=i===on,c=can(on,i);n.classList.toggle('on',me);n.classList.toggle('off',!me&&!c);n.classList.toggle('if',!me&&c===2);
+  n.lastChild.textContent=me?'estás aquí':c===1?E[i][1]:why(on,i);n.setAttribute('aria-pressed',me)});
+ // a soft curve through some points
+ const curve=q=>{let d=`M${q[0]}`;for(let i=0;i<q.length-1;i++){const a=q[i-1]||q[i],b=q[i],c=q[i+1],e=q[i+2]||c;d+=`C${b[0]+(c[0]-a[0])/6} ${b[1]+(c[1]-a[1])/6} ${c[0]-(e[0]-b[0])/6} ${c[1]-(e[1]-b[1])/6} ${c}`}return d};
+ const road=q=>`<path d="${curve(q)}" fill="none" stroke="#e9dccb" stroke-width="28"/><path d="${curve(q)}" fill="none" stroke="#38303a" stroke-width="22"/><path d="${curve(q)}" fill="none" stroke="#fbd98f" stroke-width="3" stroke-dasharray="12 12"/>`;
+ // the way between a card and the eye: card, its handle, the handle of the eye, eye
+ const way=i=>{const[x,y]=P[i];
+  if(big||!i){const dx=cx-x,dy=cy-y,l=Math.hypot(dx,dy),t=Math.min(w/2/Math.abs(dx||1e-6),h/2/Math.abs(dy||1e-6)),a=[x+dx*t,y+dy*t],b=[cx-dx/l*(r+6),cy-dy/l*(r+6)];return[a,b,a,b]}
+  // on a phone it leaves by the side, not to cross the other cards
+  const d=x<cx?1:-1,g=Math.atan2((y-cy)*.45,-d*(cx-w/2)),a=[x+d*w/2,y],b=[cx+Math.cos(g)*(r+6),cy+Math.sin(g)*(r+6)],m=(a[0]+b[0])/2;return[a,[m,y],[b[0]+Math.cos(g)*16,b[1]+Math.sin(g)*16],b]};
+ // the head is drawn by hand, some phones paint the markers black
+ const arrow=([a,p,q,b],c,k,dash)=>{const dx=b[0]-q[0]||b[0]-a[0],dy=b[1]-q[1]||(q[0]===b[0]?b[1]-a[1]:0),l=Math.hypot(dx,dy)||1,u=dx/l,v=dy/l,z=k*1.5+7,e=[b[0]-u*z,b[1]-v*z];
+  return`<path d="M${a}C${p} ${q} ${e}" fill="none" stroke="${c}" stroke-width="${k}" ${dash?'stroke-dasharray="6 6"':''}/><path d="M${b}L${e[0]-v*z*.55} ${e[1]+u*z*.55}L${e[0]+v*z*.55} ${e[1]-u*z*.55}z" fill="${c}"/>`};
+ const turn=([a,p,q,b])=>[b,q,p,a];
+ let s=road([P[0],P[BACK]])+road(P.slice(0,AWAKE+1));
+ for(let i=1;i<=BACK;i++)if(i!==on&&can(on,i))s+=arrow(turn(way(i)),can(on,i)===2?'#fbd98f':'#ffeccb',2.5,can(on,i)===2);
+ if(on)s+=arrow(way(on),'#fbd98f',6);
+ const R=r*.98;
+ s+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fbd98f"/><path d="M${cx-r*.74} ${cy+r*.62}Q${cx} ${cy+r*.27} ${cx+r*.82} ${cy+r*.54}A${R} ${R} 0 0 1 ${cx-r*.74} ${cy+r*.62}z" fill="#c9804f"/><path d="M${cx-r*.88} ${cy-r*.08}Q${cx} ${cy-r*.76} ${cx+r*.88} ${cy-r*.08}Q${cx} ${cy+r*.5} ${cx-r*.88} ${cy-r*.08}z" fill="#fff6e2"/><circle cx="${cx}" cy="${cy-r*.1}" r="${r*.3}" fill="#a11d22"/><circle cx="${cx}" cy="${cy-r*.1}" r="${r*.15}" fill="#1d060b"/>`;
+ $('s').setAttribute('viewBox',`0 0 ${W} ${H}`);$('s').innerHTML=s;
+}
+const en=i=>`<b lang="en">${E[i][0]}</b>`;
+function tell(){
+ const all=E.map((_,i)=>i).slice(1).filter(i=>i!==on),yes=all.filter(i=>can(on,i)===1);
+ const maybe=all.filter(i=>can(on,i)===2);
+ $('sum').innerHTML=`${on?'Desde '+en(on):'Al empezar'} puedes ir a ${yes.length} finales${maybe.length?`, y a ${maybe.map(en).join(' y ')} según lo que hayas hecho`:''}. ${on?'Tócalo otra vez para volver al principio.':'Toca uno para ver a cuáles puedes ir desde él.'}`;
+ const e=E[on],no=on===NEXT?[NEXT,...all.filter(i=>!can(on,i))]:all.filter(i=>!can(on,i)),
+ shut={[RED]:`Necesita ${en(NEXT)} justo antes.`,[NEXT]:'El coche estrellado es ahora el tuyo.',[CHAIR]:`Para llegar aquí has ganado en el peaje, y no se juega otra vez hasta pasar por ${en(AWAKE)}.`};
+ $('now').innerHTML=`<h2 ${on?'lang="en"':''}>${on?e[0]:'Al empezar'}</h2>${on?`<p class="es">En español: ${ES[on]}</p>`:''}${on?`<a class="step" href="#fin-${on}">Ver los pasos en la guía</a>`:''}<dl>${on?`<dt>Cómo pasa</dt><dd>${e[2]}</dd><dt>Al despertar</dt><dd>${e[3]}</dd>`:''}<dt>Puedes ir a</dt><dd>${yes.map(en).join(', ')}.</dd><dt>Depende</dt><dd>${maybe.includes(CHAIR)?en(CHAIR)+', si todavía no has ganado en el peaje. ':''}${on===AWAKE?'Para repetir ':''}${en(AWAKE)}${on===AWAKE?' necesitas reunir otra vez':', si tienes'} los 6 recuerdos. Con ellos se cierran ${en(NEXT)} y ${en(RED)}.</dd><dt>No puedes ir a</dt><dd>${no.map(i=>en(i)+'. '+shut[i]).join('<br>')}</dd>${on===AWAKE||!on?'':`<dt>Cuidado</dt><dd>${en(8)} se cierra si has dicho la verdad al asiento trasero, hasta pasar por ${en(AWAKE)}.</dd>`}</dl>`;
+}
+const pick=i=>{on=i;draw();tell()};
+for(let i=1;i<=BACK;i++)$('n'+i).onclick=()=>pick(i===on?0:i);
+// the guide. steps, what to watch, and a tip
+const G={
+12:{need:'Nada.',s:['Al despertar, sube al coche y da la vuelta: conduce alejándote de la gasolinera.','A 520 m aparece otra parada igual, con alguien dormido en el banco.','Baja y pulsa E sobre quien duerme.'],tip:'No necesitas gasolina: el depósito solo se gasta hacia delante.'},
+1:{need:'Nada.',s:['Nada más despertar, a pie, aléjate de la carretera en línea recta.','Mantén Mayús para correr. A 55 m la carretera te avisa.','Sigue hasta pasar los 120 m.'],tip:'Ve de lado, no a lo largo de la carretera: si caminas junto a ella, vuelves al coche.'},
+2:{need:'Nada.',s:['Llena el bidón en la primera gasolinera, contesta al teléfono y empuja el árbol.','En la marisma, busca un muelle con una farola.','Camina hasta el final y pulsa E sobre el agua tres veces.'],tip:'Todos los viajes tienen un muelle, pero cambia de sitio: casi siempre está a unos 1430, 1495, 1625 o 1690 m.'},
+3:{need:'Haber pasado el motel.',s:['Conduce hasta la nieve, entre 1760 y 2360 m.','Baja del coche en un sitio sin techo.','No te muevas en 45 segundos. Puedes mirar alrededor.'],tip:'Oirás tres avisos. No te sientes ni entres en la gasolinera: ahí el tiempo no cuenta.'},
+4:{need:'Llegar a la segunda gasolinera, 2080 m, o a la casa, 3120 m.',s:['Aparca y entra en el edificio, a más de 9 m del coche y sin verlo.','Espera unos 12 segundos hasta «¿esa ha sido la puerta del coche?».','No mires el coche en otros 11 segundos. Arranca y se va.'],tip:'Cada viaje usa solo uno de los dos sitios. Si en medio minuto no pasa nada, es el otro. Si ves al ladrón, no vuelve a intentarlo en ese sueño. Para probar otro viaje, cierra el juego y vuelve a abrirlo.'},
+5:{need:'Llegar a la cama, 2360 m.',s:['Baja y empuja la cama fuera de la carretera manteniendo E.','Cuando esté apartada, acércate otra vez.','Pulsa E para acostarte.'],tip:'Primero hay que apartarla. Mientras corta el paso solo deja empujar.'},
+6:{need:'No haber ganado todavía en el peaje, 2600 m.',s:['Siéntate a la mesa.','En tu turno, pulsa S para encender las cerillas ante tu cara.','Pierde tus tres velas.'],tip:'Sácalo antes de ganar. Cuando tienes tu nombre, la barrera queda abierta y no hay partida.'},
+9:{need:'Que te falte al menos un recuerdo.',s:['Gana en el peaje y pasa la casa sin coger el dibujo.','Llama a la puerta de 3390 m y sigue hasta el árbol, a 4160 m.','Baja y pulsa E sobre el conductor del coche estrellado.'],tip:'Al saltarte el dibujo, la carretera te devuelve tres veces. A la cuarta te deja pasar.'},
+10:{need:'Que el sueño anterior acabe en THE NEXT ONE y que siga faltando un recuerdo.',s:['Despiertas con el coche rojo. Vuelve a pasar la casa sin coger el dibujo.','Conduce hasta el árbol, a 4160 m.','El volante gira solo en los últimos metros.'],tip:'Evita cualquier otro final por el camino, también THE EMPTY SEAT: no contestes al asiento trasero. Si te atrapa uno, repite THE NEXT ONE.'},
+7:{need:'Pasar la puerta de 3390 m.',s:['Conduce entre las flores, entre 3390 y 3900 m, sin parar.','No pulses E cuando se te cierren los ojos.','Deja que se cierren del todo cuatro veces.'],tip:'Cada vez tarda unos 10 segundos y te devuelve 45 m. Si frenas, te despejas.'},
+8:{need:'Tener la foto del motel y no haber dicho nunca la verdad al asiento trasero.',s:['Conduce. Te preguntarán cerca de 1790, 2130, 2790 y 3560 m.','Responde siempre con 1: CASI, NO HAY NADIE, VUELVE A DORMIR y SOLO LOS ESTOY DESCANSANDO.','Tras la cuarta mentira termina el sueño.'],tip:'Contesta antes de 14 segundos: el silencio no cuenta como mentira. No conduzcas muy lento o no preguntará. La respuesta de la llamada no afecta.'},
+11:{need:'Los 6 recuerdos.',s:['Llega al árbol, a 4160 m, y pulsa E sobre el conductor.','Conduces algo más de 1 km de noche. El coche acelera solo: mantén el carril y pulsa E cada vez que se cierren los ojos.','Al ver a alguien en la carretera, frena con S hasta parar.','Gira la cámara hacia atrás y mira el asiento.'],tip:'Cada verdad que hayas dicho te despierta una vez. Responde con 2 a las preguntas antes de llegar. Si te duermes, sigues desde un punto cercano. Pisar la grava también espabila.'}};
+const R=[[2,'Solo tienes que llegar al muelle.'],[4,'Prueba en la segunda gasolinera. Si no pasa nada, cierra, vuelve a abrir el juego y prueba otra vez. No sigas hasta la casa: tendrías que ganar en el peaje.'],[12,'Da la vuelta nada más despertar.'],[1,'Corre campo a través.'],[3,'Coge por el camino la cinta, la llamada y la foto. Di la verdad en la llamada.'],[5,'Coge el recibo.'],[6,'Pierde a propósito.'],[9,'Gana en el peaje. No cojas el dibujo.'],[10,'Sigue sin coger el dibujo.'],[7,'Ahora sí, coge el dibujo.'],[8,'Miente a todo.'],[11,'Ya tienes los 6. Di la verdad a todo.']];
+const M=[['La cinta','Primera gasolinera, 520 m','En el mostrador.'],['La llamada','Cabina, 1040 m','Contesta. Di la verdad con 2: ayuda en AWAKE.'],['La foto','Motel, 1560 m','La habitación 4 está cerrada. Llama a la otra puerta 4, la última, y coge la llave del suelo. La foto está dentro. La puerta se cierra: espera unos 20 segundos.'],['El recibo','Segunda gasolinera, 2080 m','En el mostrador.'],['Tu nombre','Peaje, 2600 m','Gana la partida.'],['El dibujo','La casa, 3120 m','Dentro de la casa.']];
+$('route').innerHTML=R.map(([i,t])=>`<li><a href="#fin-${i}" lang="en">${E[i][0]}</a><br>${t}</li>`).join('');
+$('mem').innerHTML=M.map(m=>`<div><b>${m[0]}</b><p>${m[1]}</p><p>${m[2]}</p></div>`).join('');
+const toll='<p><b>Cómo ganar.</b> Al repartir te dicen cuántas se encenderán y cuántas no; lleva la cuenta. Con Espacio agitas la siguiente una vez por caja: si suena llena se enciende, si suena hueca no. Si se enciende, W a su cara. Si no, S a la tuya, y juegas otra vez. Si dudas, elige W cuando queden más buenas que malas.</p>';
+$('arts').innerHTML=R.map(([i])=>`<article id="fin-${i}"><header><h3><span lang="en">${E[i][0]}</span> <small>${ES[i]}</small></h3><label><input type="checkbox" id="ok-${i}"> Conseguido</label></header><p><b>Necesitas:</b> ${G[i].need}</p><ol>${G[i].s.map(x=>`<li>${x}</li>`).join('')}</ol><p><b>Ten en cuenta:</b> ${G[i].tip}</p>${i===CHAIR?toll:''}<p><b>Al despertar:</b> ${E[i][3]}</p></article>`).join('');
+let got=[];try{got=JSON.parse(localStorage.getItem('finales')||'[]')}catch{}
+if(!Array.isArray(got))got=[];
+const mark=()=>{for(const[i]of R){$('ok-'+i).checked=got.includes(i);$('fin-'+i).classList.toggle('done',got.includes(i))}$('count').textContent=`${R.filter(r=>got.includes(r[0])).length} de 12 finales`};
+for(const[i]of R)$('ok-'+i).onchange=e=>{got=got.filter(x=>x!==i);if(e.target.checked)got.push(i);try{localStorage.setItem('finales',JSON.stringify(got))}catch{}mark()};
+mark();
+function view(){const h=location.hash.slice(1),g=h==='guia'||h.startsWith('fin-');$('v-mapa').hidden=g;$('v-guia').hidden=!g;
+ for(const t of['mapa','guia'])$('t-'+t).toggleAttribute('aria-current',false);$(g?'t-guia':'t-mapa').setAttribute('aria-current','page');
+ if(h.startsWith('fin-'))$(h)?.scrollIntoView();else scrollTo(0,0)}
+addEventListener('hashchange',view);view();
+pick(0);new ResizeObserver(draw).observe($('board'));
+}</script></body></html>
