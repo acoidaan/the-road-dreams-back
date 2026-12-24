@@ -141,7 +141,7 @@ pub fn cradle() -> Model {
         for x in [-0.35, 0.35] {
         // two legs, and the wood that joins them
         for z in [-0.6, 0.6] {
-            m.block(vec3(x, 0.0, z), vec3(0.06, 1.0, 0.06), BOARDS | WOOD);
+                    m.block(vec3(x, 0.1, z), vec3(0.06, 0.9, 0.06), BOARDS | WOOD);
         }
         m.block(vec3(x, 0.92, 0.0), vec3(0.05, 0.06, 1.2), BOARDS | WOOD);
         // the bars
@@ -149,6 +149,25 @@ pub fn cradle() -> Model {
             let z = -0.45 + i as f32 * 0.15;
             m.block(vec3(x, 0.45, z), vec3(0.025, 0.47, 0.025), BOARDS | WOOD);
         }
+    }
+        // the head and the feet, a bit higher
+    for z in [-0.6, 0.6] {
+        m.block(vec3(0.0, 1.0, z), vec3(0.76, 0.06, 0.05), BOARDS | WOOD);
+        for i in 0..4 {
+            let x = -0.21 + i as f32 * 0.14;
+            m.block(vec3(x, 0.45, z), vec3(0.025, 0.55, 0.025), BOARDS | WOOD);
+        }
+    }
+    // two curved woods under the legs, to rock
+    for x in [-0.35, 0.35] {
+        let curve = [
+            (vec3(x, 0.18, -0.8), 0.03),
+            (vec3(x, 0.08, -0.45), 0.03),
+            (vec3(x, 0.05, 0.0), 0.03),
+            (vec3(x, 0.08, 0.45), 0.03),
+            (vec3(x, 0.18, 0.8), 0.03),
+        ];
+        m.pipe(&curve, 6, WOOD);
     }
     m
 }
