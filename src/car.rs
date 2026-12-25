@@ -52,7 +52,9 @@ const AXLE: f32 = 1.2;
 const SEAT: Vec3 = vec3(-0.36, 1.17, -0.16);
 /// on the dashboard, next to the wheel
 const RADAR_AT: Vec3 = vec3(0.03, 1.0, 0.54);
-const WHEEL_CENTER: Vec3 = vec3(-0.36, 0.735, 0.4);
+/// what the door of the driver turns around
+const HINGE: Vec3 = vec3(-0.83, 0.0, 0.72);
+pub const WHEEL_CENTER: Vec3 = vec3(-0.36, 0.735, 0.4);
 
 const BODY: u32 = 0x00584C62;
 /// the car that is always against the tree
@@ -68,6 +70,15 @@ const PLASTIC: u32 = 0x003C3844;
 const RIM: u32 = 0x005C5866;
 const DIAL: u32 = 0x00C88A3A;
 const BLACK: u32 = 0x00100E14;
+
+/// the door of the driver, seen from outside
+struct Door {
+    /// how open it is, in radians
+    angle: f32,
+    leaf: Model,
+    /// the car without it, with the seats inside
+    hole: Model,
+}
 
 pub struct Car {
     pub position: f32,
@@ -96,6 +107,8 @@ pub struct Car {
     sway_speed: f32,
     outside: Model,
     inside: Model,
+    /// only while it is open
+    door: Option<Door>,
     /// what hangs from the mirror
     charm: Model,
 }
@@ -123,6 +136,7 @@ impl Car {
             sway_speed: 0.0,
             outside: outside(color),
             inside: inside(color),
+            door: None,
             charm: charm(last),
         };
         (car.height, car.slope) = car.resting();
@@ -298,8 +312,62 @@ impl Car {
         }
     }
 
+    /// the lamp of the roof, that comes on with the door
+    pub fn roof_light(&self) -> Option<Light> {
+        self.door.as_ref()?;
+        Some(Light {
+            at: self.at() + self.basis().apply(vec3(-0.2, 1.28, -0.1)),
+            color: vec3(1.5, 1.05, 0.55),
+            reach: 3.2,
+            beam: None,
+            haze: 0.0,
+        })
+    }
+
+    /// open the door of the driver, an angle of 0 closes it
+    pub fn open_door(&mut self, angle: f32) {
+        if angle <= 0.0 {
+            self.door = None;
+            return;
+        }
+        let (outside, inside) = (&self.outside, &self.inside);
+        let door = self.door.get_or_insert_with(|| {
+            // behind the pillar of the windshield, that is not straight
+            let planes = [
+                (vec3(-1.0, 0.0, 0.0), 0.5),
+                (vec3(0.0, 1.0, 0.0), 0.35),
+                (vec3(0.0, -1.0, 0.0), -1.33),
+                (vec3(0.0, 0.0, 1.0), -0.26),
+                (vec3(0.0, 0.0, -1.0), -HINGE.z),
+                (vec3(0.0, -1.3, -1.0), -1.3 * 0.86 - 0.74),
+            ];
+            let (mut leaf, mut hole) = outside.split(&planes);
+            let (panel, seats) = inside.split(&planes);
+            // the window is down
+            leaf.triangles
+                .retain(|triangle| triangle.color >> 24 != GLASS >> 24);
+            leaf.triangles.extend(panel.triangles);
+            hole.triangles.extend(seats.triangles);
+            Door { angle, leaf, hole }
+        });
+        door.angle = angle;
+    }
+
+    /// where a point of the door is now, measured from the car
+    pub fn on_door(&self, point: Vec3) -> Vec3 {
+        let angle = self.door.as_ref().map_or(0.0, |door| door.angle);
+        HINGE + Basis::new(angle, 0.0).apply(point - HINGE)
+    }
+
     /// draw the car as seen from outside
     pub fn draw(&self, screen: &mut Screen, view: &View) {
+        if let Some(door) = &self.door {
+            let (at, basis) = (self.at(), self.basis());
+            screen.model(view, &door.hole, at, &basis);
+            let turn = basis.turn(&Basis::new(door.angle, 0.0));
+            let at = at + basis.apply(HINGE) - turn.apply(HINGE);
+            return screen.model(view, &door.leaf, at, &turn);
+        }
         screen.model(view, &self.outside, self.at(), &self.basis());
     }
 

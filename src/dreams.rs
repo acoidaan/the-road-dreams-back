@@ -17,16 +17,20 @@ pub struct Kept {
     pub parts: Vec<Part>,
 }
 
-/// what is saved goes here, or nothing if the system doesn't say where to keep things
-fn file(name: &str) -> Option<PathBuf> {
+/// where the programs of this user keep things, or nothing if the system doesn't say it
+pub fn share() -> Option<PathBuf> {
     let folder = |name: &str| {
         let path = std::env::var_os(name).map(PathBuf::from);
         path.filter(|path| path.is_absolute())
     };
-    let base = folder("XDG_DATA_HOME")
+    folder("XDG_DATA_HOME")
         .or_else(|| folder("APPDATA"))
-        .or_else(|| folder("HOME").map(|home| home.join(".local/share")))?;
-    Some(base.join("the-road-dreams-back").join(name))
+        .or_else(|| folder("HOME").map(|home| home.join(".local/share")))
+}
+
+/// what is saved goes here
+fn file(name: &str) -> Option<PathBuf> {
+    Some(share()?.join("the-road-dreams-back").join(name))
 }
 
 /// the text of a saved file, empty if there isn't one

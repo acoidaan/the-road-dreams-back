@@ -249,6 +249,12 @@ impl<F: FnMut(&mut [u32], &Input, f32) -> Next> ApplicationHandler for App<F> {
             .with_window_icon(Icon::from_rgba(icon(), ICON as u32, ICON as u32).ok())
             .with_min_inner_size(PhysicalSize::new(w, h))
             .with_inner_size(PhysicalSize::new(w * scale, h * scale));
+        #[cfg(target_os = "linux")]
+        let attributes = {
+            // it is the same name for wayland and for x11
+            use winit::platform::wayland::WindowAttributesExtWayland;
+            attributes.with_name(crate::launcher::NAME, crate::launcher::NAME)
+        };
         let window = Rc::new(event_loop.create_window(attributes).unwrap());
         let context = Context::new(window.clone()).unwrap();
         self.screen = Some(Surface::new(&context, window).unwrap());

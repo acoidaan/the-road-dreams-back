@@ -960,7 +960,7 @@ impl Game {
             let toll = self.places.iter().find(|place| place.kind == Kind::Toll);
             let (eye, heading) = toll.map(Place::other_chair).unwrap_or_default();
             // the head falls little by little
-            let tired = (time - LOST_SWAP - LOST_WALK).max(0.0) * 0.01;
+            let tired = (time - LOST_SWAP - LOST_IN).max(0.0) * 0.01;
             return View {
                 eye: eye - vec3(0.0, tired, 0.0),
                 basis: Basis::new(heading + self.camera.look, self.camera.pitch),
@@ -1461,6 +1461,8 @@ impl Game {
                 light.color = light.color * 0.07;
             }
         }
+
+        lights.extend(self.car.roof_light());
 
         // every lamp is a bit broken, and they fail with the music
         let strange = strangeness(self.here().z);

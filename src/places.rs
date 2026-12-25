@@ -393,13 +393,25 @@ impl Place {
         (self.point(5.8, 1.24, 1.42), PI)
     }
 
-    /// the way from your chair to the car, at this moment of the walk
-    pub fn way_out(&self, time: f32) -> Vec3 {
-        let way = [(5.4, -1.0), (4.4, -1.5), (2.4, -1.6), (0.6, -5.0)];
-        let t = (time * 1.25 / 1.9).clamp(0.0, way.len() as f32 - 1.001);
-        let (a, b) = (way[t as usize], way[t as usize + 1]);
-        self.point(a.0, 0.1, a.1)
-            .lerp(self.point(b.0, 0.1, b.1), t.fract())
+    /// the way from your chair to the door of the car: how long it is, and where someone is after
+    /// walking a part of it, from 0 to 1
+    pub fn way_out(&self, door: Vec3, part: f32) -> (f32, Vec3) {
+        let way = [self.point(5.3, 0.1, -1.0), self.point(3.2, 0.1, -1.3), door];
+        let long = [way[1] - way[0], way[2] - way[1]].map(Vec3::length);
+        let total = long[0] + long[1];
+        let done = part.clamp(0.0, 1.0) * total;
+        let i = (done > long[0]) as usize;
+        let t = (done - i as f32 * long[0]) / long[i];
+        (total, way[i].lerp(way[i + 1], t))
+    }
+
+    /// put someone here, only one at a time
+    pub fn show(&mut self, who: Option<(Model, Vec3, Basis)>) {
+        self.asleep = None;
+        if let Some((model, at, basis)) = who {
+            self.sleeper = model;
+            self.asleep = Some((at, basis));
+        }
     }
 
     /// the tree at the end of the road

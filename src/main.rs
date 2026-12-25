@@ -22,6 +22,8 @@ mod ground;
 mod icon;
 mod input;
 mod labels;
+#[cfg(target_os = "linux")]
+mod launcher;
 mod light;
 mod matches;
 mod mood;
@@ -68,6 +70,17 @@ const HEIGHT: usize = 216;
 
 fn main() {
     let asked = std::env::args().nth(1);
+    #[cfg(target_os = "linux")]
+    if asked.as_deref() == Some("install") {
+        match launcher::install() {
+            Ok(file) => println!(
+                "the game is in the list of programs now: {}",
+                file.display()
+            ),
+            Err(error) => eprintln!("it couldn't be done: {error}"),
+        }
+        return;
+    }
     let alone = asked.as_deref() == Some("speed");
     // the same number always gives the same trip: cargo run -- 1234
     let seed = asked

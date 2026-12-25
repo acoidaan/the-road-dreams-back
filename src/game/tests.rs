@@ -433,6 +433,35 @@ fn remembering_everything_wakes_you_up() {
 }
 
 #[test]
+fn the_one_with_your_coat_walks_to_your_car_and_gets_in() {
+    let mut bot = Bot::new(7);
+    bot.free_road();
+    bot.get_in();
+    bot.sit();
+    bot.game.lost = Some(LOST_SWAP);
+    let mut last: Option<Vec3> = None;
+    while bot.game.lost.unwrap() < LOST_SWAP + LOST_WALK - DT {
+        bot.game.update(&Input::default(), DT);
+        let toll = bot.game.places.iter().find(|p| p.kind == Kind::Toll);
+        let (at, _) = toll.unwrap().asleep.unwrap();
+        // never faster than someone who walks
+        if let Some(before) = last.replace(at) {
+            assert!((at - before).length() < 2.5 * DT, "{at:?} after {before:?}");
+        }
+    }
+    let door = last.unwrap() - bot.game.car.at();
+    assert!(door.length() < 1.5, "{door:?}");
+    let mut light = false;
+    while bot.game.lost.unwrap() < LOST_SWAP + LOST_IN {
+        bot.game.update(&Input::default(), DT);
+        light |= bot.game.car.roof_light().is_some();
+    }
+    assert!(light);
+    // and he closes the door
+    assert!(bot.game.car.roof_light().is_none());
+}
+
+#[test]
 fn striking_every_match_for_yourself_ends_on_the_chair() {
     for seed in 1..20 {
         let mut bot = Bot::new(seed);

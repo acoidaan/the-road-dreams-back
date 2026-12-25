@@ -47,6 +47,8 @@ How it is made inside: [docs/how-it-works.md](docs/how-it-works.md).
 
 The easy way is to download it: [Releases](https://github.com/acoidaan/the-road-dreams-back/releases/latest) has a version for Linux and another for Windows, there is nothing to install.
 
+On Linux, run it once as `./the-road-dreams-back install` to have it in the list of programs, with its icon. If you move the file later, do it again.
+
 To build it yourself, with [Rust](https://www.rust-lang.org) installed:
 
 ```sh

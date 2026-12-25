@@ -204,6 +204,13 @@ impl Player {
         (self.offset, self.position) = (offset, position);
     }
 
+    /// someone else after this many steps, an effort of 0 is standing still
+    pub fn walking(steps: f32, effort: f32) -> Pose {
+        let mut other = Player::new(0.0, 0.0);
+        (other.walked, other.position_speed) = (steps, WALK_SPEED * effort);
+        other.pose(0.0)
+    }
+
     /// standing or walking, with both hands free, measured from the ground
     pub fn pose(&self, look: f32) -> Pose {
         let speed = self.position_speed.hypot(self.offset_speed);

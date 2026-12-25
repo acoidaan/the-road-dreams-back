@@ -98,6 +98,33 @@ impl Pose {
         model
     }
 
+    /// the same, as someone else sees it
+    pub fn whole(&self) -> Model {
+        let mut model = self.model();
+        head(&mut model, self.neck + vec3(0.0, 0.17, 0.02));
+        model
+    }
+
+    /// everything moved to somewhere else
+    pub fn moved(mut self, by: Vec3) -> Pose {
+        self.neck += by;
+        self.hips += by;
+        for hand in &mut self.hands {
+            hand.at += by;
+        }
+        self.feet = self.feet.map(|foot| foot + by);
+        self
+    }
+
+    /// take a hand to a point, or as close as the arm gets
+    pub fn reach(&mut self, hand: usize, to: Vec3) {
+        let side = hand as f32 * 2.0 - 1.0;
+        let shoulder = self.neck + vec3(side * 0.182, -0.065, 0.0);
+        let gap = to - shoulder;
+        let long = gap.length().min(ARM.0 + ARM.1 + 0.05);
+        self.hands[hand].at = shoulder + gap.normalized() * long;
+    }
+
     fn torso(&self, model: &mut Model) {
         let slice = |t: f32, wide: f32, deep: f32| Slice {
             at: self.hips.lerp(self.neck, t),
@@ -261,8 +288,14 @@ pub fn asleep() -> Model {
         feet: [vec3(-0.1, 0.02, 0.0), vec3(0.11, 0.04, 0.03)],
     };
     let mut model = pose.model();
+    head(&mut model, vec3(0.0, 1.62, 0.02));
+    model
+}
+
+/// your head, with the eyes closed, around a point
+fn head(model: &mut Model, at: Vec3) {
     let hair = 0x00302420;
-    let p = |x: f32, y: f32, z: f32| vec3(x, y + 1.62, z + 0.02);
+    let p = |x: f32, y: f32, z: f32| at + vec3(x, y, z);
     model.stick(
         p(0.0, -0.2, -0.02),
         p(0.0, -0.06, 0.0),
@@ -297,7 +330,6 @@ pub fn asleep() -> Model {
         model.pipe(&brow, 4, hair);
         model.ball(p(side * 0.08, 0.0, 0.0), vec3(0.012, 0.028, 0.018), 6, SKIN);
     }
-    model
 }
 
 fn fingers_and_palm(model: &mut Model, side: f32, hand: &Hand) {

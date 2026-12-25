@@ -1124,7 +1124,7 @@ mod tests {
         "ESC",
     ];
     /// files without words for the player
-    const SILENT: [&str; 9] = [
+    const SILENT: [&str; 10] = [
         "tests.rs",
         "debug.rs",
         "spanish.rs",
@@ -1134,6 +1134,7 @@ mod tests {
         "settings.rs",
         "window.rs",
         "main.rs",
+        "launcher.rs",
     ];
 
     /// everything between quotes that has some words

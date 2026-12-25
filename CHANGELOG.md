@@ -1,6 +1,6 @@
 # Changes
 
-## Next
+## 0.1.6
 
 ### New
 
@@ -8,12 +8,14 @@
 - The music and the rest of the sounds have their own volume.
 - A cradle in the woods. Someone is still rocking it.
 - Brightness, inverted mouse and full screen in the settings.
+- A new icon. On Linux, `the-road-dreams-back install` puts the game in the list of programs with it.
 
 ### Better
 
 - The game remembers if it was in full screen.
 - The menu and the settings don't draw more than 60 pictures a second.
 - The controls have their own page.
+- When you lose at the toll, he walks to your car, opens the door and gets in.
 
 ### Fixed
 

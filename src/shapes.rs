@@ -306,6 +306,50 @@ impl Model {
         }
     }
 
+    /// cut it in two: what is in front of every plane, and the rest. A plane is where it looks
+    /// and how far it is from the origin
+    pub fn split(&self, planes: &[(Vec3, f32)]) -> (Model, Model) {
+        let (mut kept, mut rest) = (Model::default(), Model::default());
+        for triangle in &self.triangles {
+            let mut piece: Vec<Point> = (0..3)
+                .map(|i| (triangle.corners[i], triangle.normals[i]))
+                .collect();
+            for &(way, far) in planes {
+                let (mut front, mut back) = (Vec::new(), Vec::new());
+                for (i, &a) in piece.iter().enumerate() {
+                    let b = piece[(i + 1) % piece.len()];
+                    let (da, db) = (way.dot(a.0) - far, way.dot(b.0) - far);
+                    if da >= 0.0 {
+                        front.push(a);
+                    } else {
+                        back.push(a);
+                    }
+                    if (da >= 0.0) != (db >= 0.0) {
+                        let t = da / (da - db);
+                        let middle = (a.0.lerp(b.0, t), a.1.lerp(b.1, t));
+                        front.push(middle);
+                        back.push(middle);
+                    }
+                }
+                rest.fan(&back, triangle.color);
+                piece = front;
+            }
+            kept.fan(&piece, triangle.color);
+        }
+        (kept, rest)
+    }
+
+    fn fan(&mut self, points: &[Point], color: u32) {
+        for i in 2..points.len() {
+            let corners = [points[0], points[i - 1], points[i]];
+            self.triangles.push(Triangle {
+                corners: corners.map(|point| point.0),
+                normals: corners.map(|point| point.1),
+                color,
+            });
+        }
+    }
+
     /// copy another model inside this one
     pub fn add(&mut self, model: &Model, at: Vec3, basis: &Basis) {
         self.triangles
@@ -316,5 +360,27 @@ impl Model {
             }));
         let pictures = model.pictures.iter().map(|p| p.moved(at, basis));
         self.pictures.extend(pictures);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn splitting_a_model_loses_nothing() {
+        let area = |model: &Model| -> f32 {
+            let sizes = model.triangles.iter().map(|t| {
+                let [a, b, c] = t.corners;
+                (b - a).cross(c - a).length() / 2.0
+            });
+            sizes.sum()
+        };
+        let mut ball = Model::default();
+        ball.ball(Vec3::default(), vec3(1.0, 1.0, 1.0), 10, 0);
+        let (front, rest) = ball.split(&[(vec3(0.0, 1.0, 0.0), 0.2), (vec3(1.0, 0.0, 0.0), 0.1)]);
+        assert!((area(&front) + area(&rest) - area(&ball)).abs() < 0.01);
+        let inside = |p: &Vec3| p.y > 0.199 && p.x > 0.099;
+        assert!(front.triangles.iter().flat_map(|t| &t.corners).all(inside));
     }
 }
