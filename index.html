@@ -132,7 +132,7 @@ article{padding:16px;gap:16px}}
 <li><b>NUEVA PARTIDA lo borra todo</b>, también los finales.</li>
 <li><b>El juego está en español y en inglés.</b> Se cambia en el menú de la parada o en los ajustes. Aquí los finales salen con los dos nombres.</li>
 <li><b>Cada final te da una pista de otro</b> que aún no has soñado. Sale en ámbar, abajo, antes de cerrar los ojos.</li>
-<li><b>Tab</b> (mantener) enseña lo que tienes y pistas de lo que falta.</li>
+<li><b>Tab</b> abre y cierra lo que tienes. Con el ratón giras cada cosa, y lo que falta te da una pista.</li>
 <li><b>E</b> usa lo que miras y te sube o baja del coche casi parado. Mantén <b>E</b> para empujar.</li>
 <li><b>La llamada y el peaje son obligatorios.</b> La carretera te devuelve hasta que los hagas.</li>
 <li><b>Los otros cuatro recuerdos se pueden saltar.</b> Pasa de largo cuatro veces seguidas y la carretera se rinde.</li></ul></section>
@@ -158,7 +158,7 @@ article{padding:16px;gap:16px}}
 <li><span class="m">1365 m</span><b class="w">Radar</b><div>En un coche averiado después del árbol.</div></li>
 <li><span class="m">2925 m</span><b class="w">Faros antiniebla</b><div>En otro coche averiado después del peaje. Alumbran más lejos.</div></li></ul>
 </div>
-<p class="note">Sacado del código de la versión 0.1.5. Las fotos son del juego. <a href="https://github.com/acoidaan/the-road-dreams-back/releases/latest">Descargar el juego</a></p>
+<p class="note">Sacado del código de la versión 0.1.6. Las fotos son del juego. <a href="https://github.com/acoidaan/the-road-dreams-back/releases/latest">Descargar el juego</a></p>
 </main><script>{
 const $=i=>document.getElementById(i),NEXT=9,RED=10,AWAKE=11,BACK=12;
 // name, where, how, what the next dream has. the order is the one of the road, the last one is behind the start
@@ -178,7 +178,7 @@ const E=[['LA PARADA','aquí despiertas'],
 const ES=['','EL CAMPO','EL AGUA','EL FRÍO','TE QUEDAS ATRÁS','LA CAMA','LA SILLA','EL JARDÍN','EL ASIENTO VACÍO','EL SIGUIENTE','EL COCHE ROJO','DESPIERTAS','MARCHA ATRÁS'];
 // the hint that the game gives for each one
 const H=['','la carretera no puede seguirte por la hierba.','al final de un muelle, alguien saluda. saluda tú.','la nieve solo te pide que te quedes quieto.','un coche que se queda solo no se queda solo.','hay una cama en la carretera. está hecha.','el hombre del peaje nunca pierde. ¿y si pierdes tú?','al final huele dulce. cierra los ojos.','alguien pequeño te pregunta cosas. miéntele.','en el último árbol hay alguien al volante. ve a mirar.','el próximo coche es rojo. no te pares a recordar.','seis cosas que recordar. luego, quien conduce.','la carretera también va hacia el otro lado.'];
-const ALT=['La parada de autobús','Un espantapájaros en el trigo, de noche','Un muelle con una farola encendida','Cuatro muñecos de nieve te miran','Tu coche solo frente a la casa','Una cama con manta roja en medio de la carretera','Alguien se aleja de la mesa del peaje','Una flor más alta que tú','Alguien se asoma en el retrovisor','Un coche rojo contra un árbol','El árbol, desde dentro del coche rojo','Alguien en la carretera, delante de los faros','Alguien duerme en el banco de la parada'];
+const ALT=['La parada de autobús','Un espantapájaros en el trigo, de noche','Un muelle con una farola encendida','Cuatro muñecos de nieve te miran','Tu coche solo frente a la casa','Una cama con manta roja en medio de la carretera','Alguien con tu abrigo camina hacia tu coche desde el peaje','Una flor más alta que tú','Alguien se asoma en el retrovisor','Un coche rojo contra un árbol','El árbol, desde dentro del coche rojo','Alguien en la carretera, delante de los faros','Alguien duerme en el banco de la parada'];
 let on=0,got=[];try{got=JSON.parse(localStorage.getItem('finales')||'[]')}catch{}
 if(!Array.isArray(got))got=[];
 const shot=i=>`<img class="shot${!i||got.includes(i)?' lit':''}" data-i="${i}" src="img/${i}.png" width="384" height="216" loading="lazy" alt="${ALT[i]}">`;
