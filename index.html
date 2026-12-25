@@ -8,6 +8,8 @@
 <meta name="theme-color" content="#0d0f0c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%23e8e4d8'/%3E%3Ccircle cx='8' cy='8' r='4' fill='%23c88a3a'/%3E%3Ccircle cx='8' cy='8' r='2' fill='%230d0f0c'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="alternate" hreflang="es" href="https://acoidaan.github.io/the-road-dreams-back/">
+<link rel="alternate" hreflang="en" href="https://acoidaan.github.io/the-road-dreams-back/en/">
 <link rel="preload" href="img/road.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600&display=swap">
 <style>
@@ -111,7 +113,7 @@ main{padding-top:32px}
 article{padding:16px;gap:16px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
-<nav aria-label="Apartados"><div><a class="logo" href="#" lang="en" aria-label="The Road Dreams Back">The Road Dreams Back</a><a href="#mapa" id="t-mapa">Mapa</a><a href="#guia" id="t-guia">Guía</a></div></nav>
+<nav aria-label="Apartados"><div><a class="logo" href="#" lang="en" aria-label="The Road Dreams Back">The Road Dreams Back</a><a href="#mapa" id="t-mapa">Mapa</a><a href="#guia" id="t-guia">Guía</a><a href="en/" id="t-lang" lang="en" hreflang="en">English</a></div></nav>
 <header class="hero" id="hero"><picture><source media="(max-width:760px)" srcset="img/tall.png" width="260" height="374"><img src="img/hero.png" width="640" height="264" alt="Una parada de autobús iluminada en medio de la niebla, de noche, junto a la carretera"></picture><div>
 <h1>Los doce finales</h1>
 <p>A cuáles puedes ir desde cada uno y cómo sacarlos. Cuenta todos los secretos del juego.</p>
@@ -252,7 +254,7 @@ $('dash').innerHTML=R.map(()=>'<i></i>').join('');
 const mark=()=>{for(const[i]of R){$('ok-'+i).checked=got.includes(i);}document.querySelectorAll('.shot').forEach(p=>p.classList.toggle('lit',p.dataset.i==='0'||got.includes(+p.dataset.i)));[...$('dash').children].forEach((d,k)=>d.classList.toggle('lit',k<R.filter(r=>got.includes(r[0])).length));$('count').textContent=`${R.filter(r=>got.includes(r[0])).length} de 12 finales`};
 for(const[i]of R)$('ok-'+i).onchange=e=>{got=got.filter(x=>x!==i);if(e.target.checked)got.push(i);try{localStorage.setItem('finales',JSON.stringify(got))}catch{}mark()};
 mark();
-function view(){const h=location.hash.slice(1),g=h==='guia'||h.startsWith('fin-');$('v-mapa').hidden=g;$('v-guia').hidden=!g;
+function view(){$('t-lang').hash=location.hash;const h=location.hash.slice(1),g=h==='guia'||h.startsWith('fin-');$('v-mapa').hidden=g;$('v-guia').hidden=!g;
  for(const t of['mapa','guia'])$('t-'+t).toggleAttribute('aria-current',false);$(g?'t-guia':'t-mapa').setAttribute('aria-current','page');
  if(h.startsWith('fin-'))$(h)?.scrollIntoView();else if(h)$('main').scrollIntoView();else scrollTo(0,0)}
 addEventListener('hashchange',view);view();

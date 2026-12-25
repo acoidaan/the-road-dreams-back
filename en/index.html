@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>The Road Dreams Back: the twelve endings</title>
+<meta name="description" content="Map and guide of the twelve endings of The Road Dreams Back. It tells every secret of the game.">
+<meta property="og:title" content="The Road Dreams Back: the twelve endings">
+<meta property="og:description" content="Which ones you can go to from each one, and how to get them. With spoilers.">
+<meta property="og:image" content="https://acoidaan.github.io/the-road-dreams-back/img/hero.png">
+<meta name="theme-color" content="#0d0f0c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%23e8e4d8'/%3E%3Ccircle cx='8' cy='8' r='4' fill='%23c88a3a'/%3E%3Ccircle cx='8' cy='8' r='2' fill='%230d0f0c'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="alternate" hreflang="es" href="https://acoidaan.github.io/the-road-dreams-back/">
+<link rel="alternate" hreflang="en" href="https://acoidaan.github.io/the-road-dreams-back/en/">
+<link rel="preload" href="../img/road.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600&display=swap">
+<style>
+/* the letters of the game. each square is 1/8 of the size, so sizes go in steps of 8 */
+@font-face{font-family:Road;src:url(../img/road.woff2) format("woff2");font-display:swap}
+:root{color-scheme:dark;--bg:#0d0f0c;--card:#141712;--up:#1c2019;--ink:#e8e4d8;--soft:#a8a89a;--mute:#8a8b7d;--amber:#e0a24a;--line:rgb(232 228 216/.1);--ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/24px "Atkinson Hyperlegible Next",Verdana,sans-serif;overflow-x:clip}
+h1,h2,h3,h4,.logo{font-family:Road,"Courier New",monospace;font-weight:400;font-synthesis:none;text-transform:uppercase;margin:0}
+h1{font-size:48px;line-height:64px}
+h2{font-size:32px;line-height:48px}
+h3{font-size:16px;line-height:28px}
+h4{font-size:24px;line-height:36px}
+b{font-weight:500}
+p,ul,ol,dl,dd{margin:0}
+ul,ol{padding:0;list-style:none}
+img{display:block;image-rendering:pixelated}
+a{color:var(--amber);text-underline-offset:4px;text-decoration-thickness:1px;transition:color .15s var(--ease)}
+a:hover{color:var(--ink)}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+nav div{max-width:1272px;height:56px;margin:auto;padding:0 24px;display:flex;align-items:center;gap:4px}
+.logo{font-size:16px;line-height:24px;color:var(--ink);text-decoration:none;margin-right:auto}
+nav a:not(.logo){height:36px;padding:0 12px;display:flex;align-items:center;border-radius:8px;color:var(--soft);text-decoration:none;transition:color .15s var(--ease),background-color .15s var(--ease)}
+nav a:not(.logo):hover{color:var(--ink)}
+nav a[aria-current=page]{background:var(--up);color:var(--ink)}
+.hero{position:relative;height:clamp(400px,60vh,600px);overflow:hidden}
+.hero img{width:100%;height:100%;object-fit:cover;object-position:60% 60%}
+.hero div{position:absolute;inset:0;max-width:1272px;margin:auto;padding:0 24px 32px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.hero h1{max-width:9em}
+.hero p{max-width:36ch;margin:12px 0 24px;font-size:18px;line-height:28px}
+.go{display:flex;flex-wrap:wrap;gap:12px}
+.go a{height:44px;padding:0 20px;display:flex;align-items:center;border-radius:8px;border:1px solid rgb(232 228 216/.28);background:var(--bg);color:var(--ink);font-weight:500;text-decoration:none;transition:background-color .15s var(--ease),transform .15s var(--ease)}
+.go a:hover{background:var(--up)}
+.go a:active{transform:scale(.98)}
+.go a:first-child{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.go a:first-child:hover{background:#fff}
+main{scroll-margin-top:56px;max-width:1272px;margin:auto;padding:48px 24px 64px}
+main>div>p,.lead{max-width:68ch;color:var(--soft);margin-top:8px}
+.lead p+p{margin-top:8px}
+main>div>p b,.lead b{color:var(--ink)}
+.play{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:32px;margin-top:32px;align-items:start}
+#board{position:relative;height:660px}
+#board svg{position:absolute;inset:0;width:100%;height:100%}
+.n{position:absolute;transform:translate(-50%,-50%);width:148px;height:56px;padding:4px;border:1px solid rgb(232 228 216/.2);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;text-align:center;display:grid;align-content:center;transition:background-color .15s var(--ease),border-color .15s var(--ease),color .15s var(--ease)}
+button.n{cursor:pointer}
+button.n:hover{background:var(--up);border-color:rgb(232 228 216/.4)}
+.n b{font-size:15px;line-height:20px}
+.n small{font-size:13px;line-height:16px;color:var(--soft)}
+.n.start{background:var(--bg)}
+.n.off{background:var(--bg);border-color:var(--line)}.n.off b,.n.off small{color:var(--mute)}
+.n.if{border-style:dashed;border-color:var(--amber)}
+button.n.on{background:var(--amber);border-color:var(--amber);color:var(--bg)}.n.on small{color:var(--bg)}
+.now,article{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+.shot{width:100%;aspect-ratio:16/9;height:auto;border-radius:4px;opacity:.5;transition:opacity .4s var(--ease)}
+.lit{opacity:1}
+.now h3{margin-top:16px}
+.now>p{color:var(--soft)}
+dl{display:grid;gap:12px;margin-top:16px;font-size:15px;line-height:22px}
+dt{color:var(--soft)}
+.step{display:inline-flex;align-items:center;min-height:44px}
+#v-guia{max-width:1000px;margin:auto}
+#v-guia>h3{margin-top:64px}
+.count{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:24px}
+#v-guia .count{color:var(--ink);font-variant-numeric:tabular-nums}
+.count i{width:20px;height:4px;background:rgb(232 228 216/.16);transition:background-color .4s var(--ease)}
+.count i.lit{background:var(--amber)}
+.count span{display:flex;gap:8px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px;margin-top:48px}
+.tips{display:grid;gap:12px;margin-top:16px;color:var(--soft)}
+.tips b,.road b{color:var(--ink)}
+/* the line of the road goes down through every list, with its meters */
+.road{position:relative;margin-top:16px;color:var(--soft)}
+.road li{display:grid;grid-template-columns:60px minmax(0,1fr);gap:0 48px;padding:8px 0}
+.road::before{content:"";position:absolute;left:82px;top:0;bottom:0;width:4px;background:repeating-linear-gradient(var(--amber) 0 12px,transparent 12px 24px)}
+.road .m{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.road.wide li{grid-template-columns:60px 176px minmax(0,1fr)}
+article{display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px;margin-top:16px;scroll-margin-top:72px}
+article header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:start;gap:4px 16px}
+article header small{display:block;font:400 15px/20px "Atkinson Hyperlegible Next",Verdana,sans-serif;text-transform:none;color:var(--soft)}
+article label{display:flex;align-items:center;gap:8px;min-height:36px;color:var(--soft);cursor:pointer}
+article input{width:20px;height:20px;margin:0;accent-color:var(--amber);cursor:pointer}
+article aside p{margin-top:12px;font-size:15px;line-height:22px;color:var(--soft)}
+article section{display:grid;gap:12px;margin-top:12px;max-width:64ch;color:var(--soft)}
+article section b{color:var(--ink)}
+article ol{display:grid;gap:4px;counter-reset:s;color:var(--ink)}
+article ol li{counter-increment:s;display:grid;grid-template-columns:24px minmax(0,1fr)}
+article ol li::before{content:counter(s);color:var(--mute);font-variant-numeric:tabular-nums}
+.note{margin-top:64px;padding-top:24px;border-top:1px solid var(--line);color:var(--soft);font-size:15px}
+@media(max-width:1080px){.play{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){
+nav div,main,.hero div{padding-left:16px;padding-right:16px}
+.logo{font-size:0;line-height:0}.logo::before{content:"TRDB";font-size:16px;line-height:24px}
+h1{font-size:40px;line-height:52px}h2{font-size:24px;line-height:36px}
+.hero{height:560px}.hero img{object-position:50% 100%}.hero div{justify-content:flex-start;padding-top:32px}
+main{padding-top:32px}
+#board{height:640px}.n{width:112px;height:60px;padding:2px}.n b{font-size:14px;line-height:18px}
+.g2,article{grid-template-columns:minmax(0,1fr)}
+.road.wide li{grid-template-columns:60px minmax(0,1fr)}.road.wide li>:last-child{grid-column:2}
+article{padding:16px;gap:16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<nav aria-label="Sections"><div><a class="logo" href="#" lang="en" aria-label="The Road Dreams Back">The Road Dreams Back</a><a href="#mapa" id="t-mapa">Map</a><a href="#guia" id="t-guia">Guide</a><a href="../" id="t-lang" lang="es" hreflang="es">Español</a></div></nav>
+<header class="hero" id="hero"><picture><source media="(max-width:760px)" srcset="../img/tall.png" width="260" height="374"><img src="../img/hero.png" width="640" height="264" alt="A bus stop with a light on, in the fog, at night, next to the road"></picture><div>
+<h1>The twelve endings</h1>
+<p>Which ones you can go to from each one, and how to get them. It tells every secret of the game.</p>
+<span class="go"><a href="#guia">See the guide</a><a href="https://github.com/acoidaan/the-road-dreams-back/releases/latest">Download the game</a></span>
+</div></header>
+<main id="main">
+<div id="v-mapa">
+<h2>The eye and its roads</h2>
+<p id="sum" aria-live="polite"></p>
+<div class="play"><div id="board"><svg id="s" aria-hidden="true"></svg></div><div class="now" id="now" aria-live="polite"></div></div>
+</div>
+<div id="v-guia" hidden>
+<h2>Guide to 100%</h2>
+<p>You can get the twelve endings in twelve dreams, with some luck in LEFT BEHIND. Tick the ones you have and their picture lights up. It is saved in this browser.</p>
+<p class="count"><span id="dash" aria-hidden="true"></span><b id="count"></b></p>
+<div class="g2"><section><h3>Before you start</h3><ul class="tips">
+<li><b>You can close the game whenever you want.</b> It keeps your endings, memories, answers and parts. When you come back, choose CONTINUE: you wake up at the bus stop, on a different trip.</li>
+<li><b>NEW GAME deletes everything</b>, the endings too.</li>
+<li><b>The game is in English and Spanish.</b> You can change it in the menu of the bus stop or in the settings.</li>
+<li><b>Each ending gives you a hint of another one</b> that you haven't dreamt yet. It comes out in amber, at the bottom, before you close your eyes.</li>
+<li><b>Tab</b> opens and closes what you have. Turn each thing with the mouse. What is missing gives you a hint.</li>
+<li><b>E</b> uses what you look at, and gets you in or out of the car when it has almost stopped. Hold <b>E</b> to push.</li>
+<li><b>You can't skip the call or the toll.</b> The road takes you back until you do them.</li>
+<li><b>You can skip the other four memories.</b> Drive past them four times in a row and the road gives up.</li></ul></section>
+<section><h3>What stops you</h3><ul class="road">
+<li><span class="m">520 m</span><div><b>Gas.</b> Take the can next to the pumps, fill it, go back to the car and press E.</div></li>
+<li><span class="m">1265 m</span><div><b>Tree.</b> Hold E to push it.</div></li>
+<li><span class="m">2080 m</span><div><b>Gas again.</b> This second tank lasts forever.</div></li>
+<li><span class="m">2360 m</span><div><b>Bed.</b> The same as the tree.</div></li>
+<li><span class="m">2600 m</span><div><b>Toll.</b> Win the game of matches.</div></li>
+<li><span class="m">3390 m</span><div><b>Door.</b> Knock several times with E.</div></li></ul></section></div>
+<h3 id="ruta">The shortest route</h3>
+<div class="lead"><p>The order matters: the first ones don't need memories, and the drawing of the house is left for the end on purpose.</p>
+<p><b>Until step 11, don't answer the back seat.</b> Wait 14 seconds and it goes quiet. If you tell the truth, you close THE EMPTY SEAT. If you lie to all four, you get it too early.</p></div>
+<ol class="road wide" id="route"></ol>
+<h3>The 6 memories</h3>
+<ul class="road wide" id="mem"></ul>
+<h3>Ending by ending</h3>
+<div id="arts"></div>
+<h3>Parts of the car</h3>
+<p>No ending needs them. LEFT BEHIND takes the radar and the fog lamps from you, and AWAKE takes all three.</p>
+<ul class="road wide">
+<li><span class="m">520 m</span><b class="w">Screwdriver</b><div>At the first gas station. You can't take the other two out without it.</div></li>
+<li><span class="m">1365 m</span><b class="w">Radar</b><div>In a broken car after the tree.</div></li>
+<li><span class="m">2925 m</span><b class="w">Fog lamps</b><div>In another broken car after the toll. They light further.</div></li></ul>
+</div>
+<p class="note">Taken from the code of version 0.1.6. The pictures are from the game. <a href="https://github.com/acoidaan/the-road-dreams-back/releases/latest">Download the game</a></p>
+</main><script>{
+const $=i=>document.getElementById(i),NEXT=9,RED=10,AWAKE=11,BACK=12;
+// name, where, how, what the next dream has. the order is the one of the road, the last one is behind the start
+const E=[['THE BUS STOP','you wake up here'],
+['THE FIELD','anywhere','Walk more than 120 m away from the road.','Some scarecrows look different.'],
+['THE WATER','pier','Look at the water 3 times from the pier.','There is a trail of water at the bus stop.'],
+['THE COLD','snow','Stand still for 45 seconds in the snow.','There is a snowman at the bus stop.'],
+['LEFT BEHIND','gas station or house','Leave the car alone, without looking at it, until someone steals it. It happens at the second gas station or, on other trips, at the house.','You lose the parts, except for the screwdriver.'],
+['THE BED','bed','Lie down on the bed that blocks the road.','Someone is already in the bed.'],
+['THE CHAIR','toll','Lose the game of matches.','Whoever waits at the toll has your face.'],
+['THE GARDEN','flowers','Let your eyes close 4 times while you drive.','Flowers grow at the bus stop.'],
+['THE EMPTY SEAT','in the car','Lie to the 4 questions from the back seat in the same dream.','There is a toy car on the bench.'],
+['THE NEXT ONE','tree','Look at the driver of the crashed car while you are missing a memory.','Your car is the red one.'],
+['THE RED CAR','tree, red car','Get to the tree in the red car while you are still missing a memory.','There are flowers at the tree.'],
+['AWAKE','tree, 6 memories','Look at the driver with the 6 memories, and stay awake until you brake and look back.','You start without memories, answers or parts.'],
+['BACKWARDS','the other way','Turn the car around and wake up whoever sleeps at the bus stop.','Someone sleeps next to you on the bench.']];
+const ES=Array(13).fill('');
+// the hint that the game gives for each one
+const H=['','the road can\'t follow you into the grass.','at the end of a pier, someone waves. wave back.','the snow only asks you to stand still.','a car that is left alone doesn\'t stay alone.','there is a bed in the road. it is made.','the man of the toll never loses. what if you do?','it smells sweet at the end. close your eyes.','someone small asks you things. lie to them.','at the last tree there is a driver. go and look.','the next car is red. don\'t stop to remember.','six things to remember. then, the driver.','the road also goes the other way.'];
+const ALT=['The bus stop','A scarecrow in the wheat, at night','A pier with a street lamp on','Four snowmen look at you','Your car alone in front of the house','A bed with a red blanket in the middle of the road','Someone with your coat walks from the toll to your car','A flower taller than you','Someone shows up in the rear mirror','A red car against a tree','The tree, from inside the red car','Someone in the road, in front of the headlights','Someone sleeps on the bench of the bus stop'];
+let on=0,got=[];try{got=JSON.parse(localStorage.getItem('finales')||'[]')}catch{}
+if(!Array.isArray(got))got=[];
+const shot=i=>`<img class="shot${!i||got.includes(i)?' lit':''}" data-i="${i}" src="../img/${i}.png" width="384" height="216" loading="lazy" alt="${ALT[i]}">`;
+$('board').insertAdjacentHTML('beforeend',E.map((e,i)=>i?`<button class="n" id="n${i}"><b lang="en">${e[0]}</b><small>${e[1]}</small></button>`:`<div class="n start" id="n0"><b>${e[0]}</b><small>${e[1]}</small></div>`).join(''));
+const CHAIR=6;
+// from one ending to another: 1 yes, 0 no, 2 it depends on what you have done before.
+// to be past the toll you have won there, and he doesn't play again until you wake up
+const can=(from,to)=>to===AWAKE?2:to===RED?+(from===NEXT):to===NEXT?+(from!==NEXT):to===CHAIR?(from>6&&from<11?0:from===0||from===AWAKE?1:2):1;
+const why=(from,to)=>to===RED?'THE NEXT ONE first':to===NEXT?'closed now':to===CHAIR?(can(from,to)?'if you haven\'t won':'you have won'):'with the 6 memories';
+function draw(){
+ if(!$('board').clientWidth)return;
+ const W=$('board').clientWidth,H=$('board').clientHeight,big=W>=720,w=big?148:112,h=big?56:60,cx=W/2,cy=H/2+(big?0:24),r=big?92:Math.min(52,(W-2*w)/2-22);
+ const P=E.map((_,i)=>{
+  if(big){const a=-Math.PI/2+i*2*Math.PI/13;return[cx+Math.cos(a)*(W/2-w/2-4),cy+Math.sin(a)*(H/2-h/2-4)]}
+  if(!i)return[cx,h/2+2];
+  const row=i<7?i-1:12-i;return[i<7?W-w/2:w/2,118+row*(H-118-h/2-4)/5]});
+ P.forEach((p,i)=>{const n=$('n'+i);n.style.left=p[0]+'px';n.style.top=p[1]+'px';if(!i)return;
+  const me=i===on,c=can(on,i);n.classList.toggle('on',me);n.classList.toggle('off',!me&&!c);n.classList.toggle('if',!me&&c===2);
+  n.lastChild.textContent=me?'you are here':c===1?E[i][1]:why(on,i);n.setAttribute('aria-pressed',me)});
+ // a soft curve through some points
+ const curve=q=>{let d=`M${q[0]}`;for(let i=0;i<q.length-1;i++){const a=q[i-1]||q[i],b=q[i],c=q[i+1],e=q[i+2]||c;d+=`C${b[0]+(c[0]-a[0])/6} ${b[1]+(c[1]-a[1])/6} ${c[0]-(e[0]-b[0])/6} ${c[1]-(e[1]-b[1])/6} ${c}`}return d};
+ const road=q=>`<path d="${curve(q)}" fill="none" stroke="#4a4d42" stroke-width="28"/><path d="${curve(q)}" fill="none" stroke="#1c2019" stroke-width="24"/><path d="${curve(q)}" fill="none" stroke="#c88a3a" stroke-width="3" stroke-dasharray="12 12"/>`;
+ // the way between a card and the eye: card, its handle, the handle of the eye, eye
+ const way=i=>{const[x,y]=P[i];
+  if(big||!i){const dx=cx-x,dy=cy-y,l=Math.hypot(dx,dy),t=Math.min(w/2/Math.abs(dx||1e-6),h/2/Math.abs(dy||1e-6)),a=[x+dx*t,y+dy*t],b=[cx-dx/l*(r+6),cy-dy/l*(r+6)];return[a,b,a,b]}
+  // on a phone it leaves by the side, not to cross the other cards
+  const d=x<cx?1:-1,g=Math.atan2((y-cy)*.45,-d*(cx-w/2)),a=[x+d*w/2,y],b=[cx+Math.cos(g)*(r+6),cy+Math.sin(g)*(r+6)],m=(a[0]+b[0])/2;return[a,[m,y],[b[0]+Math.cos(g)*16,b[1]+Math.sin(g)*16],b]};
+ // the head is drawn by hand, some phones paint the markers black
+ const arrow=([a,p,q,b],c,k,dash)=>{const dx=b[0]-q[0]||b[0]-a[0],dy=b[1]-q[1]||(q[0]===b[0]?b[1]-a[1]:0),l=Math.hypot(dx,dy)||1,u=dx/l,v=dy/l,z=k*1.5+7,e=[b[0]-u*z,b[1]-v*z];
+  return`<path d="M${a}C${p} ${q} ${e}" fill="none" stroke="${c}" stroke-width="${k}" ${dash?'stroke-dasharray="6 6"':''}/><path d="M${b}L${e[0]-v*z*.55} ${e[1]+u*z*.55}L${e[0]+v*z*.55} ${e[1]-u*z*.55}z" fill="${c}"/>`};
+ const turn=([a,p,q,b])=>[b,q,p,a];
+ let s=road([P[0],P[BACK]])+road(P.slice(0,AWAKE+1));
+ for(let i=1;i<=BACK;i++)if(i!==on&&can(on,i))s+=arrow(turn(way(i)),can(on,i)===2?'#e0a24a':'#a8a89a',2,can(on,i)===2);
+ if(on)s+=arrow(way(on),'#e0a24a',4);
+ const R=r*.98;
+ s+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="#c9c5b4"/><path d="M${cx-r*.74} ${cy+r*.62}Q${cx} ${cy+r*.27} ${cx+r*.82} ${cy+r*.54}A${R} ${R} 0 0 1 ${cx-r*.74} ${cy+r*.62}z" fill="#8a8b7d"/><path d="M${cx-r*.88} ${cy-r*.08}Q${cx} ${cy-r*.76} ${cx+r*.88} ${cy-r*.08}Q${cx} ${cy+r*.5} ${cx-r*.88} ${cy-r*.08}z" fill="#f4f1e6"/><circle cx="${cx}" cy="${cy-r*.1}" r="${r*.3}" fill="#c88a3a"/><circle cx="${cx}" cy="${cy-r*.1}" r="${r*.15}" fill="#0d0f0c"/>`;
+ $('s').setAttribute('viewBox',`0 0 ${W} ${H}`);$('s').innerHTML=s;
+}
+const en=i=>`<b lang="en">${E[i][0]}</b>`;
+function tell(){
+ const all=E.map((_,i)=>i).slice(1).filter(i=>i!==on),yes=all.filter(i=>can(on,i)===1);
+ const maybe=all.filter(i=>can(on,i)===2);
+ $('sum').innerHTML=`${on?'From '+en(on):'From the start'} you can go to ${yes.length} endings${maybe.length?`, and to ${maybe.map(en).join(' and ')} depending on what you have done`:''}. ${on?'Press it again to go back to the start.':'Press one to see where you can go from it.'}`;
+ const e=E[on],no=on===NEXT?[NEXT,...all.filter(i=>!can(on,i))]:all.filter(i=>!can(on,i)),
+ shut={[RED]:`It needs ${en(NEXT)} right before.`,[NEXT]:'The crashed car is yours now.',[CHAIR]:`To get here you have won at the toll, and he doesn't play again until you go through ${en(AWAKE)}.`};
+ $('now').innerHTML=`${shot(on)}<h3 ${on?'lang="en"':''}>${on?e[0]:'At the start'}</h3>${on?`<p>${ES[on]}</p>`:''}${on?`<a class="step" href="#fin-${on}">See the steps in the guide</a>`:''}<dl>${on?`<div><dt>How it happens</dt><dd>${e[2]}</dd></div><div><dt>When you wake up</dt><dd>${e[3]}</dd></div>`:''}<div><dt>You can go to</dt><dd>${yes.map(en).join(', ')}.</dd></div><div><dt>It depends</dt><dd>${maybe.includes(CHAIR)?en(CHAIR)+', if you haven\'t won at the toll yet. ':''}${on===AWAKE?'To repeat ':''}${en(AWAKE)}${on===AWAKE?' you need to find again':', if you have'} the 6 memories. They close ${en(NEXT)} and ${en(RED)}.</dd></div><div><dt>You can't go to</dt><dd>${no.map(i=>en(i)+'. '+shut[i]).join('<br>')}</dd></div>${on===AWAKE||!on?'':`<div><dt>Careful</dt><dd>${en(8)} closes if you have told the truth to the back seat, until you go through ${en(AWAKE)}.</dd></div>`}</dl>`;
+}
+const pick=i=>{on=i;draw();tell()};
+for(let i=1;i<=BACK;i++)$('n'+i).onclick=()=>pick(i===on?0:i);
+// the guide. steps, what to watch, and a tip
+const G={
+12:{need:'Nothing.',s:['When you wake up, get in the car and turn around: drive away from the gas station.','At 520 m there is another bus stop like the first one, with someone asleep on the bench.','Get out and press E on them.'],tip:'You don\'t need gas: the tank only goes down when you drive forward.'},
+1:{need:'Nothing.',s:['As soon as you wake up, on foot, walk away from the road in a straight line.','Hold Shift to run. At 55 m the road warns you.','Keep going past 120 m.'],tip:'Go sideways, not along the road: if you walk next to it, you end up back at the car.'},
+2:{need:'Nothing.',s:['Fill the can at the first gas station, answer the phone and push the tree.','In the marsh, look for a pier with a street lamp.','Walk to the end and press E on the water three times.'],tip:'Every trip has a pier, but it moves: it is almost always at around 1430, 1495, 1625 or 1690 m.'},
+3:{need:'To be past the motel.',s:['Drive to the snow, between 1760 and 2360 m.','Get out of the car somewhere without a roof.','Don\'t move for 45 seconds. You can look around.'],tip:'You get three warnings. Don\'t sit down or go into the gas station: time doesn\'t count there.'},
+4:{need:'To get to the second gas station, 2080 m, or to the house, 3120 m.',s:['Park and go into the building, more than 9 m away from the car and without seeing it.','Wait around 12 seconds until “was that the door of the car?”.','Don\'t look at the car for another 11 seconds. It starts and leaves.'],tip:'Each trip uses only one of the two places. If nothing happens in half a minute, it is the other one. If you see the thief, they don\'t try again in that dream. To try another trip, close the game and open it again.'},
+5:{need:'To get to the bed, 2360 m.',s:['Get out and hold E to push the bed off the road.','When it is out of the way, go near it again.','Press E to lie down.'],tip:'You have to move it first. While it blocks the road you can only push it.'},
+6:{need:'Not to have won at the toll yet, 2600 m.',s:['Sit down at the table.','On your turn, press S to strike the matches in front of your face.','Lose your three candles.'],tip:'Get it before you win. Once you have your name, the barrier stays open and there is no game.'},
+9:{need:'To be missing at least one memory.',s:['Win at the toll and drive past the house without taking the drawing.','Knock on the door at 3390 m and go on to the tree, at 4160 m.','Get out and press E on the driver of the crashed car.'],tip:'When you skip the drawing, the road takes you back three times. The fourth time it lets you through.'},
+10:{need:'The dream before has to end in THE NEXT ONE, and you still have to be missing a memory.',s:['You wake up with the red car. Drive past the house again without taking the drawing.','Drive to the tree, at 4160 m.','The wheel turns on its own in the last meters.'],tip:'Avoid any other ending on the way, THE EMPTY SEAT too: don\'t answer the back seat. If one catches you, do THE NEXT ONE again.'},
+7:{need:'To get through the door at 3390 m.',s:['Drive through the flowers, between 3390 and 3900 m, without stopping.','Don\'t press E when your eyes start to close.','Let them close completely four times.'],tip:'Each time takes around 10 seconds and puts you 45 m back. Braking wakes you up.'},
+8:{need:'To have the photograph of the motel, and never to have told the truth to the back seat.',s:['Drive. They ask you near 1790, 2130, 2790 and 3560 m.','Always answer with 1: ALMOST, THERE IS NOBODY, GO BACK TO SLEEP and I AM ONLY RESTING THEM.','The dream ends after the fourth lie.'],tip:'Answer within 14 seconds: silence is not a lie. Don\'t drive too slowly or they won\'t ask. What you say in the call doesn\'t matter here.'},
+11:{need:'The 6 memories.',s:['Get to the tree, at 4160 m, and press E on the driver.','You drive for a bit more than 1 km at night. The car speeds up on its own: stay in your lane and press E each time your eyes close.','When you see someone in the road, brake with S until you stop.','Look back at the seat.'],tip:'Each truth you have told wakes you up once. Answer the questions with 2 before you get there. If you fall asleep, you go on from somewhere near. Driving on the gravel also wakes you up.'}};
+const R=[[2,'You only have to get to the pier.'],[4,'Try at the second gas station. If nothing happens, close the game, open it and try again. Don\'t go on to the house: you would have to win at the toll.'],[12,'Turn around as soon as you wake up.'],[1,'Run across the field.'],[3,'Get the tape, the call and the photograph on the way. Tell the truth in the call.'],[5,'Take the receipt.'],[6,'Lose on purpose.'],[9,'Win at the toll. Don\'t take the drawing.'],[10,'Still don\'t take the drawing.'],[7,'Now take the drawing.'],[8,'Lie to everything.'],[11,'You have all 6 now. Tell the truth to everything.']];
+const M=[['The tape','520 m','On the counter of the first gas station.'],['The call','1040 m','In the phone box. Answer it and tell the truth with 2: it helps in AWAKE.'],['The photograph','1560 m','At the motel. Room 4 is locked: knock on the other door with a 4, the last one, and take the key from the floor. The photograph is inside. The door closes: wait around 20 seconds.'],['The receipt','2080 m','On the counter of the second gas station.'],['Your name','2600 m','At the toll. Win the game.'],['The drawing','3120 m','Inside the house.']];
+$('route').innerHTML=R.map(([i,t],k)=>`<li><span class="m">${k+1}</span><a class="w" href="#fin-${i}" lang="en">${E[i][0]}</a><div>${t}</div></li>`).join('');
+$('mem').innerHTML=M.map(m=>`<li><span class="m">${m[1]}</span><b class="w">${m[0]}</b><div>${m[2]}</div></li>`).join('');
+const toll='<p><b>How to win.</b> Each new box says how many matches will light and how many won\'t. Keep count. Space shakes the next one, once per box: if it sounds full it will light, if it sounds hollow it won\'t. If it will light, W for his face. If not, S for yours, and you play again. If you don\'t know, choose W when there are more good ones than bad ones left.</p>';
+$('arts').innerHTML=R.map(([i])=>`<article id="fin-${i}"><aside>${shot(i)}<p>Hint of the game: “${H[i]}”</p></aside><div><header><h4><span lang="en">${E[i][0]}</span><small>${ES[i]}</small></h4><label><input type="checkbox" id="ok-${i}"> Got it</label></header><section><p><b>You need:</b> ${G[i].need}</p><ol>${G[i].s.map(x=>`<li>${x}</li>`).join('')}</ol><p><b>Keep in mind:</b> ${G[i].tip}</p>${i===CHAIR?toll:''}<p><b>When you wake up:</b> ${E[i][3]}</p></section></div></article>`).join('');
+$('dash').innerHTML=R.map(()=>'<i></i>').join('');
+const mark=()=>{for(const[i]of R){$('ok-'+i).checked=got.includes(i);}document.querySelectorAll('.shot').forEach(p=>p.classList.toggle('lit',p.dataset.i==='0'||got.includes(+p.dataset.i)));[...$('dash').children].forEach((d,k)=>d.classList.toggle('lit',k<R.filter(r=>got.includes(r[0])).length));$('count').textContent=`${R.filter(r=>got.includes(r[0])).length} of 12 endings`};
+for(const[i]of R)$('ok-'+i).onchange=e=>{got=got.filter(x=>x!==i);if(e.target.checked)got.push(i);try{localStorage.setItem('finales',JSON.stringify(got))}catch{}mark()};
+mark();
+function view(){$('t-lang').hash=location.hash;const h=location.hash.slice(1),g=h==='guia'||h.startsWith('fin-');$('v-mapa').hidden=g;$('v-guia').hidden=!g;
+ for(const t of['mapa','guia'])$('t-'+t).toggleAttribute('aria-current',false);$(g?'t-guia':'t-mapa').setAttribute('aria-current','page');
+ if(h.startsWith('fin-'))$(h)?.scrollIntoView();else if(h)$('main').scrollIntoView();else scrollTo(0,0)}
+addEventListener('hashchange',view);view();
+pick(0);new ResizeObserver(draw).observe($('board'));
+}</script></body></html>
