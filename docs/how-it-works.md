@@ -4,14 +4,16 @@ Everything lives in `src/`, one idea per file. A good order to read it:
 
 | Files | What they do |
 |---|---|
-| `main.rs`, `window.rs`, `icon.rs`, `input.rs` | open the window with its icon, read the keys and the mouse, call `Game::frame` 60 times per second |
+| `main.rs`, `window.rs`, `icon.rs`, `input.rs` | open the window with its icon, read the keys and the mouse, call `Game::frame` as many times per second as the screen changes, between 45 and 165 |
+| `launcher.rs` | puts the game in the list of programs of Linux |
 | `dreams.rs`, `settings.rs` | the endings of other days, what you keep between dreams and what the player prefers, saved in small text files |
-| `game.rs` | joins all the pieces: moves everything, checks what can be used, draws in order. `game/scenes.rs` has the moments you don't control, `game/alone.rs` what the road does so you stay close to the car, `game/radio.rs` the radio and the counter, `game/news.rs` what the radio tells about you, `game/pocket.rs` what you carry, `game/stop.rs` the menu, that is the bus stop where every dream starts, `game/pause.rs` the settings and the controls, `game/yourself.rs` your body, `game/debug.rs` the testing menu, and `game/tests.rs` a bot that plays |
+| `game.rs` | joins all the pieces: moves everything, checks what can be used, draws in order. `game/scenes.rs` has the moments you don't control, `game/alone.rs` what the road does so you stay close to the car, `game/radio.rs` the radio and the counter, `game/news.rs` what the radio tells about you, `game/pocket.rs` what you carry, `game/stop.rs` the menu, that is the bus stop where every dream starts, `game/pause.rs` the settings and the controls, `game/yourself.rs` your body, `game/debug.rs` the testing menu, `game/speed.rs` the speed test, and `game/tests.rs` a bot that plays |
 | `vec3.rs`, `camera.rs` | points and directions, and turning them |
 | `triangles.rs`, `shapes.rs`, `surface.rs` | the renderer: triangles with depth, the shapes made of them, and textures like brick or bark |
+| `crew.rs`, `around.rs` | the threads that share the work, and a memory of what is around you, so each square is only asked once |
 | `sprite.rs`, `cast.rs`, `giants.rs` | flat drawings painted by code, and everyone who is drawn that way |
 | `labels.rs`, `snacks.rs` | the packets of the shops, painted by code like a real print, and the bodies that go behind |
-| `light.rs`, `mood.rs`, `palette.rs`, `sky.rs` | lamps, fog, colors of each part of the trip, dithering, clouds and the moon |
+| `light.rs`, `mood.rs`, `color.rs`, `palette.rs`, `sky.rs` | lamps, fog, colors of each part of the trip, dithering, clouds and the moon |
 | `random.rs`, `road.rs`, `ground.rs` | the seed, where the road goes, the shape and the color of the land |
 | `biome.rs` | the seven lands and where each one starts |
 | `trees.rs`, `grass.rs`, `posts.rs`, `poles.rs`, `sights.rs`, `oddities.rs` | what is around the road |
@@ -142,11 +144,13 @@ The last ending decides how the next dream is. `Car::new`, `Place::new` and `Sca
 | The empty seat | purple | a small shoe | there is a toy car on the bench |
 | The water | dark teal | a silver fish | the floor of the shelter is wet |
 
-Memories stay from one dream to the next until you wake up, but only while the game is open. The endings are saved as soon as they happen, each one is added to the end of the file. After each memory, a line at the bottom says for half a minute that `Tab` shows them, until you use it once. The list keeps the last picture of the dream behind it, so while it is open only the chosen thing is drawn, on a small screen of its own.
+Memories, answers and pieces stay from one dream to the next until you wake up, also if you close the game: `memory.txt` is written again each time that they change. The endings are saved as soon as they happen, each one is added to the end of `dreams.txt`. The point of the trip is not saved. After each memory, a line at the bottom says for half a minute that `Tab` shows them, until you use it once. The list keeps the last picture of the dream behind it, so while it is open only the chosen thing is drawn, on a small screen of its own.
 
 ## Anomalies
 
 What waits next to the road is in `sights.rs`, and most of the models in `oddities.rs`. Each land has its own list, and the number of each point of the road chooses one.
+
+Most of what moves in them only depends on the time. That is why the cradle stops when you hold it: it is drawn with the time when you did, until you look away.
 
 ![Every anomaly with its name](anomalies.png)
 
