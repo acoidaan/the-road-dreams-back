@@ -84,6 +84,10 @@ It is played and tested on Linux. The version for Windows has only been opened w
 | `F11` | full screen, the next time it starts the same way | same |
 | `Esc` | settings: volume of the music and of the rest, brightness, mouse, full screen, language, a speed test, the controls and leaving, the game waits | same |
 
+## License
+
+The code is here to be read, but it is not open source. You can play, change the game for yourself, and share mods if they are free. You can't sell anything made with it, share copies of the game, or use its parts in something else. The complete text is in [LICENSE](LICENSE).
+
 ## Inspirations
 
 Eternal Angler, After the Tone, Mik, Thalassomania and Buckshot Roulette.

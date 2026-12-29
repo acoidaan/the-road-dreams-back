@@ -2,6 +2,10 @@
 
 ## Next
 
+### New
+
+- A license: mods are welcome if they are free, and nobody can sell the game or share copies of it.
+
 ### Better
 
 - The cradle stops when you hold it, and goes on when you look away.
