@@ -607,6 +607,7 @@ impl Game {
         self.find_floor(dt);
         self.watch_sleeper(dt);
         self.stalkers(dt);
+        self.sights.let_go(&self.view());
 
         if self.player.is_driving() != was_driving {
             self.sound.play(Event::CarDoor);
@@ -1065,6 +1066,10 @@ impl Game {
                 }
             }
             Use::Look(lines) => self.story.tell(lines),
+            Use::Hold(lines) => {
+                self.sights.hold(at, self.time);
+                self.story.tell(lines);
+            }
             Use::Lean => self.lean(),
             Use::Television(id) => self.touch_television(id),
             Use::Move(number) => {

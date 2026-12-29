@@ -372,6 +372,8 @@ pub struct Sight {
     pub walls: Vec<Wall>,
     pub crowd: Option<Crowd>,
     pieces: Vec<Piece>,
+    /// when you held it, its pieces stay as they were then
+    held: Option<f32>,
     figures: Vec<Figure>,
     pub television: Option<Television>,
     pub things: Vec<Thing>,
@@ -464,8 +466,7 @@ impl Sights {
                 let mut gap = view.eye - now;
                 gap.y = 0.0;
                 let far = gap.length();
-                let seen = view.basis.undo(-gap);
-                let is_seen = seen.z > 0.0 && seen.x.abs() < seen.z * 1.3 + 0.6;
+                let is_seen = is_seen(view, now);
                 let near = (STALK_CLOSE..STALK_FROM).contains(&far);
                 if !matches!(piece.motion, Motion::Stalk) || is_seen || !near {
                     continue;
@@ -491,9 +492,28 @@ impl Sights {
         heard
     }
 
+    /// stop the one that has a thing at this point
+    pub fn hold(&mut self, at: Vec3, time: f32) {
+        for sight in &mut self.near {
+            if sight.things.iter().any(|thing| thing.at == at) {
+                sight.held = Some(time);
+            }
+        }
+    }
+
+    /// what you held goes on when you stop looking at it
+    pub fn let_go(&mut self, view: &View) {
+        for sight in &mut self.near {
+            if !is_seen(view, sight.at) {
+                sight.held = None;
+            }
+        }
+    }
+
     pub fn draw(&self, screen: &mut Screen, view: &View, time: f32) {
         for sight in &self.near {
             let turn = Basis::new(0.0, 0.0);
+            let time = sight.held.unwrap_or(time);
             screen.model(view, &sight.model, sight.at, &turn);
             for piece in &sight.pieces {
                 piece.draw(screen, view, sight.at, time);
@@ -506,6 +526,14 @@ impl Sights {
             }
         }
     }
+}
+
+/// true if a point is in front of the eyes, or almost. The height doesn't matter
+fn is_seen(view: &View, at: Vec3) -> bool {
+    let mut gap = at - view.eye;
+    gap.y = 0.0;
+    let seen = view.basis.undo(gap);
+    seen.z > 0.0 && seen.x.abs() < seen.z * 1.3 + 0.6
 }
 
 /// which one there is at each point
@@ -1069,14 +1097,15 @@ impl Sight {
                 });
                 walls.extend(row(turn.forward * -0.5, turn.forward * 0.5, 0.6));
                 light = Some((vec3(0.0, 1.8, 0.0), vec3(0.6, 0.5, 0.35), 7.0));
-                things.push(look(
-                    vec3(0.0, 0.8, 0.0),
-                    "hold the cradle",
-                    &[
+                things.push(Thing {
+                    at: vec3(0.0, 0.8, 0.0),
+                    action: Use::Hold(&[
                         "the mattress is warm.",
                         "you hold it. it waits until you look away.",
-                    ],
-                ));
+                    ]),
+                    prompt: "hold the cradle",
+                    model: Model::default(),
+                });
             }
             Kind::Bath => {
                 away = 7.0;
@@ -1708,6 +1737,7 @@ impl Sight {
             rings: kind == Kind::Phones,
             things,
             pieces,
+            held: None,
             television,
             figures,
             at,

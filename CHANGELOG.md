@@ -1,5 +1,11 @@
 # Changes
 
+## Next
+
+### Better
+
+- The cradle stops when you hold it, and goes on when you look away.
+
 ## 0.1.6
 
 ### New

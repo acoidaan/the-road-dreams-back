@@ -91,6 +91,8 @@ pub enum Use {
     Take(Memory),
     /// it only says something
     Look(&'static [&'static str]),
+    /// it says something too, and what moves there stops while you look at it
+    Hold(&'static [&'static str]),
     /// look at the water from the end of the pier
     Lean,
     /// sleep in the bed that was in the road

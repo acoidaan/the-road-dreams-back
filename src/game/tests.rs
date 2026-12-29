@@ -907,6 +907,40 @@ fn someone_moves_when_you_do_not_look() {
     assert!((1.2..2.0).contains(&after), "{after}");
 }
 
+/// it stops in your hands, and it goes on when you look at something else
+#[test]
+fn the_cradle_waits_until_you_look_away() {
+    use crate::sights::Kind;
+    let mut bot = Bot::new(4);
+    bot.free_road();
+    let z = crate::sights::home(Kind::Cradle).unwrap();
+    let z = bot.game.sights.ask(Kind::Cradle, z);
+    bot.game.car.put(z - 14.0);
+    bot.game.player.put(road_center(z), z);
+    bot.game.build_world();
+    let mut near = bot.game.sights.near.iter();
+    let at = near.find(|s| s.at.z == z).unwrap().at;
+    let side = (road_center(z) - at.x).signum();
+    bot.game.player.put(at.x + side * 1.5, z);
+    bot.look_at(at + vec3(0.0, 0.8, 0.0));
+    let view = bot.game.view();
+    let picture = |bot: &Bot, time: f32| {
+        let mut screen = crate::triangles::Screen::new(WIDTH, HEIGHT, 200.0);
+        bot.game.sights.draw(&mut screen, &view, time);
+        screen.closeness
+    };
+    let rocks = |bot: &Bot| picture(bot, 10.0) != picture(bot, 10.8);
+    assert!(rocks(&bot));
+    bot.use_thing(|action| matches!(action, Use::Hold(_)));
+    for _ in 0..90 {
+        bot.game.update(&Input::default(), DT);
+    }
+    assert!(!rocks(&bot));
+    bot.game.camera.look += 3.1;
+    bot.game.update(&Input::default(), DT);
+    assert!(rocks(&bot));
+}
+
 /// the child waits for an answer, and the honest ones are not asked again
 #[test]
 fn they_ask_from_the_back_seat() {
